@@ -12,7 +12,15 @@
     "benchmark": "node scripts/benchmark-db.mjs",
     "seed:local": "node --env-file=supabase/functions/.env.local scripts/seed-local.mjs",
     "media:local": "node --env-file=supabase/functions/.env.local supabase/functions/media/gateway.mjs",
-    "worker:local": "node --env-file=supabase/functions/.env.local supabase/functions/safety/worker.mjs"
+    "worker:local": "node --env-file=supabase/functions/.env.local supabase/functions/safety/worker.mjs",
+    "staging:prepare": "node scripts/prepare-staging.mjs",
+    "staging:catalog": "node scripts/verify-staging-catalog.mjs",
+    "test:staging:api": "node --env-file=.local/staging.env scripts/test-staging-api.mjs",
+    "test:staging:auth": "node --env-file=.local/staging.env scripts/test-staging-auth.mjs",
+    "test:staging:flutter": "node --env-file=.local/staging.env scripts/test-staging-flutter.mjs",
+    "test:staging:spatial": "node --env-file=.local/staging.env scripts/test-staging-spatial.mjs",
+    "test:staging:media:hybrid": "node --env-file=.local/staging.env scripts/test-staging-media.mjs",
+    "test:staging:media:hosted": "node --env-file=.local/staging.env scripts/test-staging-media.mjs --hosted-processor"
   },
   "repository": {
     "type": "git",

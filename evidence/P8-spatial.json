@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-31",
+  "boundaryMetres": [
+    499,
+    500,
+    501
+  ],
+  "included": [
+    true,
+    true,
+    false
+  ],
+  "boundaryConstructionToleranceMetres": 0.000001,
+  "exact500FixtureInsetMetres": 1e-8,
+  "actual90SecondStaleness": "passed without clock changes",
+  "accountsRemoved": true
+}

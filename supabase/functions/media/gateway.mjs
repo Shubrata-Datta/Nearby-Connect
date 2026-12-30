@@ -4,6 +4,8 @@ import { mkdir,mkdtemp,writeFile,readFile,rm } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { processMedia,limits,runFF } from './pipeline.mjs';
+import {serviceApi} from '../_shared/service-api.mjs';
+import {stagingConfig} from '../_shared/deployment.mjs';
 
 export function localConfig(env=process.env){
   const base=new URL(env.SUPABASE_URL??'http://127.0.0.1:54321');
@@ -12,19 +14,10 @@ export function localConfig(env=process.env){
   return {base:base.origin,pub:env.SUPABASE_PUBLISHABLE_KEY,secret:env.SUPABASE_SERVICE_ROLE_KEY};
 }
 export function makeApi(config,fetcher=fetch){
-  async function rpc(name,op,payload,token){
-    const response=await fetcher(`${config.base}/rest/v1/rpc/${name}`,{method:'POST',signal:AbortSignal.timeout(15000),headers:{apikey:token?config.pub:config.secret,Authorization:`Bearer ${token??config.secret}`,'Content-Type':'application/json'},body:JSON.stringify({operation:op,payload})});
-    if(!response.ok)throw Error('UNAVAILABLE');
-    const result=await response.json();if(result.error)throw Error(result.error);return result;
-  }
+  const api=serviceApi(config,fetcher);
   return {
-    user:async(token)=>{if(!token)throw Error('AUTH_REQUIRED');const r=await fetcher(`${config.base}/auth/v1/user`,{signal:AbortSignal.timeout(15000),headers:{apikey:config.pub,Authorization:`Bearer ${token}`}});if(!r.ok)throw Error('AUTH_REQUIRED');return r.json();},
-    call:(op,a,token)=>rpc('nearby',op,a,token),
-    worker:(op,a={})=>rpc('nearby_worker',op,a),
-    put:async(bucket,key,file,mime)=>{const r=await fetcher(`${config.base}/storage/v1/object/${bucket}/${encodeURIComponent(key)}`,{method:'POST',signal:AbortSignal.timeout(15000),headers:{apikey:config.secret,Authorization:`Bearer ${config.secret}`,'Content-Type':mime,'x-upsert':'true'},body:await readFile(file)});if(!r.ok)throw Error('STORAGE_UNAVAILABLE');},
-    remove:async(bucket,keys)=>{const r=await fetcher(`${config.base}/storage/v1/object/${bucket}`,{method:'DELETE',signal:AbortSignal.timeout(15000),headers:{apikey:config.secret,Authorization:`Bearer ${config.secret}`,'Content-Type':'application/json'},body:JSON.stringify({prefixes:keys})});if(!r.ok)throw Error('STORAGE_UNAVAILABLE');},
-    get:async(key,range)=>{const r=await fetcher(`${config.base}/storage/v1/object/authenticated/nearby-media/${encodeURIComponent(key)}`,{signal:AbortSignal.timeout(15000),headers:{apikey:config.secret,Authorization:`Bearer ${config.secret}`,...(range?{Range:range}:{})}});if(!r.ok)throw Error('UNAVAILABLE');return r;},
-    deleteUser:async(id)=>{if(!/^[0-9a-f-]{36}$/.test(id))throw Error('INVALID_INPUT');const r=await fetcher(`${config.base}/auth/v1/admin/users/${id}`,{method:'DELETE',signal:AbortSignal.timeout(15000),headers:{apikey:config.secret,Authorization:`Bearer ${config.secret}`}});if(!r.ok && r.status!==404)throw Error('DELETION_RETRY');},
+    ...api,
+    put:async(bucket,key,file,mime)=>api.putBytes(bucket,key,await readFile(file),mime),
   };
 }
 export async function boundedBody(request,maximum){
@@ -39,15 +32,16 @@ export function validateRange(value){
   if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||end<start||end-start>=1024*1024)throw Error('INVALID_RANGE');
   return `bytes=${start}-${end}`;
 }
-export function createGateway({api,root=path.resolve('.local/media'),processor=processMedia}){
+export function createGateway({api,root=path.resolve('.local/media'),processor=processMedia,cloud=false}){
   let activeUploads=0;
   return http.createServer(async(req,res)=>{
     const origin=req.headers.origin;
-    if(origin && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin)){res.writeHead(403);res.end();return;}
+    if(origin && (cloud||!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin))){res.writeHead(403);res.end();return;}
     if(origin)res.setHeader('Access-Control-Allow-Origin',origin);
     res.setHeader('Cache-Control','no-store, private, max-age=0');res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, Range');res.setHeader('Access-Control-Allow-Methods','GET,PUT,OPTIONS');res.setHeader('Access-Control-Expose-Headers','Content-Range, Accept-Ranges');
     if(req.method==='OPTIONS'){res.writeHead(204);res.end();return;}
+    if(req.method==='GET'&&req.url==='/healthz'){res.writeHead(200,{'Content-Type':'application/json'});res.end('{"service":"nearby-media","ready":true}');return;}
     let directory,claim,assetId,ownsUpload=false;
     try{
       const url=new URL(req.url,'http://localhost');const match=/^\/media\/([0-9a-f-]{36})$/.exec(url.pathname);
@@ -101,9 +95,12 @@ export function createGateway({api,root=path.resolve('.local/media'),processor=p
   });
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
-  const config=localConfig();
+  const cloud=process.env.NEARBY_ENV==='staging';
+  const config=cloud?stagingConfig(process.env):localConfig();
   await runFF(process.env.FFMPEG_PATH??'ffmpeg',['-version'],5000);await runFF(process.env.FFPROBE_PATH??'ffprobe',['-version'],5000);
-  const server=createGateway({api:makeApi(config)});
+  const server=createGateway({api:makeApi(config),root:cloud?'/tmp/nearby-media':path.resolve('.local/media'),cloud});
   server.requestTimeout=60000;server.headersTimeout=10000;
-  server.listen(54328,'127.0.0.1',()=>console.log('Local private-media gateway ready on loopback port 54328'));
+  const port=cloud?Number(process.env.PORT??10000):54328;
+  if(!Number.isInteger(port)||port<1||port>65535)throw Error('INVALID_PORT');
+  server.listen(port,cloud?'0.0.0.0':'127.0.0.1',()=>console.log(cloud?'Staging private-media processor ready':'Local private-media gateway ready on loopback port 54328'));
 }

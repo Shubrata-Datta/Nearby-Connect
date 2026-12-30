@@ -14,3 +14,6 @@ supabase/.env
 *.keystore
 evidence/raw/
 artifacts/
+mobile/staging.json
+mobile/staging.*.json
+!mobile/staging.example.json

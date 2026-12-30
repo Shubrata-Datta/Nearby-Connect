@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-31",
+  "all_private_rls": true,
+  "api_owner": true,
+  "auth_trigger": true,
+  "cleanup_filters_before_limit": true,
+  "client_table_denial": true,
+  "cron": [
+    {
+      "active": true,
+      "name": "nearby-presence-cleanup",
+      "schedule": "* * * * *"
+    },
+    {
+      "active": true,
+      "name": "nearby-cloud-worker",
+      "schedule": "* * * * *"
+    }
+  ],
+  "cron_success": 31,
+  "extensions": {
+    "pg_cron": "1.6.4",
+    "pg_net": "0.20.4",
+    "postgis": "3.3.7",
+    "supabase_vault": "0.3.2"
+  },
+  "fixed_definer_paths": true,
+  "http_worker_success": 13,
+  "migration_count": 10,
+  "minimal_roles": true,
+  "platform_http_queue_acl": "legacy platform PUBLIC grants; queue must contain no credentials",
+  "private_buckets": true,
+  "private_execute_boundary": true,
+  "private_tables": 21,
+  "public_api_grants": true,
+  "realtime_policies": true,
+  "realtime_rls": true,
+  "signed_worker_definition": true,
+  "spatial_index": true,
+  "storage_boundary": true,
+  "worker_owner": true,
+  "queuedRequestContainsNoCredentials": true
+}

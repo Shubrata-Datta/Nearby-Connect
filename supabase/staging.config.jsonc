@@ -1,0 +1,31 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "nearby-connect-staging",
+  "api": {
+    "schemas": [
+      "public"
+    ],
+    "max_rows": 100,
+    "auto_expose_new_tables": false
+  },
+  "auth": {
+    "site_url": "com.nearby.pilot://auth",
+    "additional_redirect_urls": [
+      "com.nearby.pilot://auth"
+    ],
+    "jwt_expiry": 300,
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+    "minimum_password_length": 12,
+    "email": {
+      "enabled": true,
+      "enable_confirmations": true,
+      "secure_password_change": true,
+      "otp_length": 8,
+      "max_frequency": "60s"
+    }
+  },
+  "storage": {
+    "file_size_limit": "25MiB"
+  }
+}

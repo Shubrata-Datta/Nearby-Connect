@@ -76,7 +76,10 @@ class SupabaseBackend implements Backend {
       throw const ApiFailure('MEDIA_UNAVAILABLE');
     }
     return MediaLocation(
-      base.resolve('/media/$id?variant=${thumbnail ? 'thumb' : 'main'}'),
+      base.replace(
+        path: '${base.path.replaceFirst(RegExp(r'/$'), '')}/media/$id',
+        queryParameters: {'variant': thumbnail ? 'thumb' : 'main'},
+      ),
       {'Authorization': 'Bearer ${session.accessToken}'},
     );
   }

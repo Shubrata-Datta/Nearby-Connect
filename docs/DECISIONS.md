@@ -16,3 +16,12 @@
 - Realtime has an own-inbox permissive policy plus a restrictive requested-channel boundary. Clients cannot publish events. The business payload is empty; Supabase supplies an opaque random event ID. The app always fetches authorized current state after an invalidation or reconnect. No user content, identity list or position is broadcast.
 - The UI is English and accepts Unicode, including tested Bangla names/messages. Tests do not claim a translated interface. No subscription, social import, external handle lookup, billing, ads, background GPS or live-user telemetry was added.
 - All task work stays on `codex/p0-p7-local`. The existing remote README history is preserved. A push to `main` requires owner confirmation, regardless of test results.
+
+## P8 owner update — 31 December 2026
+
+- The owner explicitly authorized hosted integration and reviewed migrations only for the already linked **Nearby-Connect-Staging**, Singapore. P8 work uses `codex/p8-cloud-staging`; main still requires confirmation. This supersedes the starter's local-only restriction for this single staging project.
+- Keep local services/configuration unchanged. Dedicated staging scripts verify link, exact project name/ref/region and health before cloud actions. Ignored staging files carry public mobile configuration separately from server secrets.
+- Deploy fetch-only media authorization and cleanup/deletion to Supabase Edge. Native FFmpeg/FFprobe remain in a separate container with the existing validation pipeline. The owner chose manual Render Free setup; no external processor was created or purchased. Uploads fail closed until configured; the stable Edge URL avoids rebuilding the APK afterward.
+- Hosted pg_net retains platform-owned PUBLIC queue grants. Scheduled requests carry expiring HMAC proofs with one-use nonces, not long-lived tokens or service keys. Vault/Edge hold the signing secret. Standard PostgreSQL HMAC and WebCrypto verification are used.
+- Hosted Auth's eight-digit codes are preserved. Default-provider template customization is entitlement-gated; no upgrade is authorized. Keep default links until custom SMTP is configured. Core Auth tests use synthetic admin-generated codes and explicitly do not prove delivery.
+- Media cleanup filters protected assets before its batch limit and repeats authorization after locking, avoiding starvation without weakening live-object guards.

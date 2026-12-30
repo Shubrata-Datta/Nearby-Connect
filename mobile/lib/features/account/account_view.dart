@@ -76,7 +76,7 @@ class _AccountViewState extends State<AccountView> {
                 ? null
                 : () => c.run(() async {
                     await c.backend.register(email.text, password.text);
-                    c.notice = 'Check the local email inbox to confirm your email. Then sign in.';
+                    c.notice = 'Check your email inbox. Open the verification link, or enter the supplied code below.';
                   }),
             child: const Text('Create account'),
           ),

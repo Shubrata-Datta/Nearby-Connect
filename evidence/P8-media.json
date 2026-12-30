@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-31",
+  "checks": 28,
+  "processingRuntime": "local Node FFmpeg (hybrid verification only)",
+  "reads": "hosted Edge and private Storage",
+  "hostedUploads": "blocked: processor host not configured; 503 verified",
+  "accountAndObjectRemoval": "passed"
+}

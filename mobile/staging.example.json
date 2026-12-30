@@ -1,0 +1,6 @@
+{
+  "NEARBY_ENV": "staging",
+  "SUPABASE_URL": "https://REPLACE_STAGING_REF.supabase.co",
+  "SUPABASE_PUBLISHABLE_KEY": "REPLACE_STAGING_PUBLISHABLE_KEY",
+  "MEDIA_URL": "https://REPLACE_STAGING_REF.supabase.co/functions/v1/nearby-media"
+}

@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: nearby-connect-staging-media
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: codex/p8-cloud-staging
+    autoDeployTrigger: 'off'
+    dockerfilePath: ./deploy/media/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: NEARBY_ENV
+        value: staging
+      - key: SUPABASE_URL
+        value: https://egipltbwzuxlfkbajwlj.supabase.co
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

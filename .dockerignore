@@ -1,0 +1,10 @@
+**
+!supabase/
+!supabase/functions/
+!supabase/functions/media/
+!supabase/functions/media/*.mjs
+!supabase/functions/_shared/
+!supabase/functions/_shared/*.mjs
+!deploy/
+!deploy/media/
+!deploy/media/Dockerfile

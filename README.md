@@ -4,4 +4,4 @@ Nearby is an Android-first Flutter private pilot for mutually visible people wit
 
 Application code is in `mobile/`. Local Supabase migrations and private media/deletion services are in `supabase/`. Start with [local setup](docs/LOCAL_SETUP.md), [current build evidence](BUILD_STATUS.md), and [privacy/operations](docs/PRIVACY_AND_OPERATIONS.md).
 
-This repository contains synthetic local development only. Full Supabase transport and physical-device verification remain tracked as explicit blockers. No deployment, production database change or push to `main` is authorized without the owner's confirmation.
+P8 integrates only the owner's linked Supabase staging project. See [cloud setup and manual Render steps](docs/CLOUD_SETUP.md) and [P8 evidence](evidence/P8.md). Hosted core services are verified; external FFmpeg hosting, real email delivery and physical two-phone testing remain incomplete. Local development is preserved. No purchase, production operation, Play publication or push to `main` is authorized.

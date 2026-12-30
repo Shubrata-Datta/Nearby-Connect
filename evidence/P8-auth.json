@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-31",
+  "core": "pass",
+  "verificationCodeLength": 8,
+  "adminGeneratedSignupAndRecovery": true,
+  "passwordChange": true,
+  "logoutRevocation": true,
+  "restoredSignIn": true,
+  "syntheticAccountRemoved": true,
+  "mailRegistration": "blocked",
+  "mailFailure": "STAGING_AUTH_FAILED 400 signup email_address_invalid",
+  "smtpDelivery": "not verified"
+}

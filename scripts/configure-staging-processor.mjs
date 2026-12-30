@@ -1,0 +1,10 @@
+import {writeFile} from 'node:fs/promises';
+import {processorOrigin} from '../supabase/functions/_shared/deployment.mjs';
+import {cli,verifyStaging,STAGING_REF} from './staging-cli.mjs';
+await verifyStaging();
+const origin=processorOrigin(process.argv[2]);if(!origin)throw Error('RENDER_HTTPS_URL_REQUIRED');
+const r=await fetch(`${origin}/healthz`,{redirect:'error',signal:AbortSignal.timeout(120000)});
+const health=await r.json();if(!r.ok||health.service!=='nearby-media'||health.ready!==true)throw Error('PROCESSOR_HEALTH_CHECK_FAILED');
+await writeFile('.local/staging-processor.env',`NEARBY_PROCESSOR_URL=${origin}\n`,{mode:0o600});
+await cli(['secrets','set',`--remote=${STAGING_REF}`,'--env-file','.local/staging-processor.env','--yes']);
+console.log('Verified staging only: processor URL configured. Run the hosted media integration test before claiming phone uploads work. APK endpoint is unchanged.');

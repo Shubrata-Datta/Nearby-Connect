@@ -1,6 +1,6 @@
 # Local pilot safeguards and operation
 
-This build uses fictional adult accounts only. No production project is linked. No subscription, social lookup, imported contacts, ads or background location collection is included.
+Local and staging verification use fictional adult accounts. The owner authorized only the linked Nearby-Connect-Staging project in Singapore; production remains out of scope. No subscription, social lookup, imported contacts, ads or background location collection is included. See [cloud setup](CLOUD_SETUP.md) for hosted status and manual dependencies.
 
 The pilot requires foreground location permission and enabled phone location before private screens. Privacy/help, secure account sign-in and deletion are reachable with location denied. Permission alone does not publish a profile. A chosen visibility duration expires on server time. Only one current point is stored; foreground receipt expires after 90 seconds even if cleanup has not run. No trail is retained. Device assertions cannot prove physical proximity or prevent spoofing.
 
@@ -17,3 +17,7 @@ Local development databases and files have **no automatic backups** configured b
 Provision a synthetic moderator through SQL on the disposable local database only: insert that eligible account's UUID and `moderator` into `private.staff`. Ordinary clients cannot write the table or claim staff through profiles. The Profile tab reveals the restricted queue only after a server role check.
 
 The pg_cron migration schedules current-point cleanup every minute where that extension is installed. Native Windows SQL verification does not include pg_cron. Regardless of job availability, all eligibility checks enforce receipt freshness and expiry at read time.
+
+P8 adds the hosted fetch-only Edge media gateway and signed scheduled deletion/Storage worker. Actual staging cron account removal and private media reads are verified. The Node processor is prepared for manual Render Free hosting; it is not yet externally deployed. Until then, phone uploads fail safely. The original local Node commands above remain valid. The hosted worker uses Storage removal before Auth deletion, bounded batches, independent retries and no user-content logging. All ten migrations preserve private tables and recheck live sessions, account state, blocks and audiences.
+
+No project-managed cloud backup/export policy or real-person retention exception has been approved here. Confirm Supabase/provider backup handling, staffed safety contact, age/invitation policy and report response ownership before real participants. Custom SMTP delivery and physical-device behavior are still separate verification obligations.

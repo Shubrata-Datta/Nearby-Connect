@@ -1,6 +1,6 @@
 # Local development
 
-Use Flutter stable with Android SDK/JDK, Node.js, and Docker Desktop running Linux containers. Run commands from the repository root unless indicated. No remote Supabase project is needed or authorized.
+Use Flutter stable with Android SDK/JDK, Node.js, and Docker Desktop running Linux containers. Run commands from the repository root unless indicated. These commands are for disposable local services. The separately authorized staging project uses [CLOUD_SETUP.md](CLOUD_SETUP.md); never pass `--remote` to a local reset/fixture command.
 
 1. `npm ci` installs the pinned local Supabase CLI. `npx supabase --help` shows commands for this version.
 2. `npx supabase start` starts the isolated local stack. With CLI 3.8.0, `npx supabase db reset` targets **this disposable local stack by default**. Do not pass `--remote`. The older `--local` switch is no longer accepted by this pinned CLI.
@@ -29,6 +29,6 @@ Android smoke tests: in `mobile`, run `flutter test integration_test/device_smok
 
 The unconfigured `flutter build apk --debug -t lib/main.dart` artifact shows the safe setup screen. Rebuild with `--dart-define-from-file=local.json` to use the actual local stack. Integration builds overwrite `app-debug.apk`; rebuild from `lib/main.dart` before handing out an app artifact. A successful APK alone does not establish pilot readiness. On this 8-GB machine, build the regular APK with the emulator stopped and avoid concurrent heavy jobs. The host GPU renderer was stable for emulator tests; SwiftShader caused a system-process crash in the initial attempt.
 
-`supabase/config.jsonc` is the CLI 3 configuration format. Do not link a remote project. Migrations and seed data belong only to this project. Local development HTTP exceptions must remain debug-only.
+`supabase/config.jsonc` is the CLI 3 local configuration format. Keep it local even when the workspace is linked to staging. Dedicated staging scripts use a separate configuration; never push the root's localhost settings or seeds to hosted services. Local HTTP exceptions remain debug-only.
 
 Git work is on `codex/p0-p7-local`, based on the existing repository README commit. The owner requires confirmation before any push to `main`. No deployment or production database operation is part of this build.

@@ -1,7 +1,7 @@
 name: Nearby local verification
 on:
   push:
-    branches: [codex/p0-p7-local]
+    branches: [codex/p0-p7-local, codex/p8-cloud-staging]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -29,6 +29,22 @@ jobs:
       - name: Install local media tools
         run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: npm test && npm run audit:privacy
+      - name: Build and smoke-test the media container locally
+        run: |
+          docker build -f deploy/media/Dockerfile -t nearby-media-verify .
+          docker run --rm --entrypoint sh nearby-media-verify -c 'ffmpeg -version >/dev/null && ffprobe -version >/dev/null'
+          docker run --rm --entrypoint node nearby-media-verify -e "const {execFileSync}=require('node:child_process'); for(const tool of ['ffmpeg','ffprobe']) console.log(execFileSync(tool,['-version'],{encoding:'utf8'}).split('\n')[0]); console.log(process.version);"
+          docker run -d --name nearby-media-verify -p 127.0.0.1:54328:10000 -e SUPABASE_URL=https://egipltbwzuxlfkbajwlj.supabase.co -e SUPABASE_PUBLISHABLE_KEY=sb_publishable_synthetic -e SUPABASE_SERVICE_ROLE_KEY=sb_secret_synthetic nearby-media-verify
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          let healthy=false;
+          for(let i=0;i<10;i++){
+            try{const r=await fetch('http://127.0.0.1:54328/healthz');healthy=r.ok&&(await r.json()).ready;if(healthy)break;}catch{}
+            await new Promise(resolve=>setTimeout(resolve,500));
+          }
+          assert.equal(healthy,true,'Container must start as non-root with media tools ready');
+          JS
+          docker stop nearby-media-verify
       - name: Install pinned Flutter SDK
         run: |
           git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
@@ -56,6 +72,7 @@ jobs:
           node node_modules/supabase/dist/supabase.js test db
           node --env-file=supabase/functions/.env.local scripts/test-db.mjs
           node --env-file=supabase/functions/.env.local scripts/test-concurrency.mjs
+          node --env-file=supabase/functions/.env.local scripts/test-cleanup-batch.mjs
       - name: Auth, HTTP API, Realtime and deletion integration
         if: ${{ !cancelled() && steps.settings.outcome == 'success' }}
         run: npm run test:api

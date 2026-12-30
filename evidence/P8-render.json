@@ -18,9 +18,10 @@
   "extendedHostedMediaChecks": 95,
   "hybridMediaChecks": 90,
   "node": {
-    "pass": 13,
+    "pass": 15,
     "fail": 0,
-    "skipped": 0
+    "skipped": 0,
+    "includesCiOutputWithholdingRegressions": 2
   },
   "privacyReviewChecks": 25,
   "flutter": {
@@ -44,5 +45,11 @@
     "Physical two-phone/laptop-off and screenshot checks",
     "Actual 24-hour passage and automatic aged-asset purge measurement",
     "Maximum-size upload, cold-start and sustained-load measurements"
-  ]
+  ],
+  "ci20": {
+    "run": 52832114400,
+    "commit": "125974daa5a401998a19c5ba5dee6567d48f1e67",
+    "conclusion": "success",
+    "loggingReview": "A disposable-stack credential format bypassed the old redactor; wrapper now withholds raw CLI output. No staging credentials involved."
+  }
 }

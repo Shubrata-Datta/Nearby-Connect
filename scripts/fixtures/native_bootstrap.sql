@@ -7,6 +7,7 @@ do $$ begin create role service_role nologin bypassrls; exception when duplicate
 create schema auth;
 create schema storage;
 create schema realtime;
+create function realtime.topic() returns text language sql stable as $$ select current_setting('realtime.topic',true) $$;
 create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb default '{}');
 create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id) on delete cascade,created_at timestamptz default now(),not_after timestamptz);
 create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $$;

@@ -1,6 +1,6 @@
 # Nearby app | Build status
 
-**Current checkpoint** — P0–P6 implemented; P7 verification in progress. Latest available checks: 21 Flutter tests, 67 native SQL checks, 3 concurrent transaction checks, 6 media/worker tests and 25 privacy/config review checks passed. The full local Supabase stack is blocked by missing Docker; physical Android/iPhone capture and two-device checks remain unverified.
+**Current checkpoint** — P0–P6 implemented; P7 verification in progress. Latest checks: 23 Flutter tests, 67 native SQL checks, 3 concurrent transaction checks, 6 media/worker tests and 25 privacy/config review checks passed. A disposable full Supabase stack now starts in CI and passed 10 pgTAP checks; its integration suite is being repaired and rerun. Physical Android/iPhone capture and two-device checks remain unverified. See [P7 evidence](evidence/P7.md) for aggregate results and actual failures.
 
 **Next action** — Finish Android artifact/device smoke verification and evidence handoff. Keep incomplete service/device obligations explicit. Obtain owner confirmation before any push to main.
 
@@ -13,7 +13,7 @@
 | P4 | Stories and capture | T22–T27 | Implemented; SQL and adapter tests pass, devices unverified | evidence/P4.md; 17 Flutter and 29 native SQL checks; Android/iPhone capture unrun |
 | P5 | Media | T28–T30 | Implemented; pipeline and SQL verified, Storage integration blocked | evidence/P5.md; 4 media tests, 31 native SQL checks; full local Storage requires Docker |
 | P6 | Safety and deletion | T31–T34 | Implemented; SQL and worker verified, live services partial | evidence/P6.md; 63 SQL, 17 Flutter, 5 media/worker tests pass; full GoTrue/Storage integration blocked |
-| P7 | Pilot verification | T35–T38 | Not started | — |
+| P7 | Pilot verification | T35–T38 | In progress; device verification incomplete | evidence/P7.md; APK compiled, 10,000-account spatial benchmark recorded; service suite/emulator verification in progress |
 
 ## Decisions still open before public release
 

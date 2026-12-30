@@ -6,5 +6,5 @@ export async function auth(path,body,{admin=false}={}){
 }
 export async function rpc(token,operation,payload={}){
   const r=await fetch(`${config.base}/rest/v1/rpc/nearby`,{method:'POST',headers:{apikey:config.pub,Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({operation,payload})});
-  if(!r.ok)throw Error('LOCAL_RPC_FAILED');return r.json();
+  if(!r.ok){const error=await r.json().catch(()=>({}));const code=/^[A-Z0-9]{5,16}$/.test(error.code??'')?error.code:'UNKNOWN';throw Error(`LOCAL_RPC_FAILED ${r.status} ${operation} ${code}`);}return r.json();
 }

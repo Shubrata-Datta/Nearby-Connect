@@ -91,14 +91,11 @@ begin
   if not c.open or not private.active(c.lo) or not private.active(c.hi) or private.blocked(c.lo,c.hi) then raise exception 'UNAVAILABLE'; end if;
   return c;
 end $$;
-create function private.notify_user(u uuid) returns void language plpgsql set search_path='' as $$
+create function private.notify_user(u uuid) returns void language plpgsql security definer set search_path='' as $$
 begin
   if u is null then return; end if;
   perform realtime.send('{}'::jsonb,'invalidate','inbox:'||u::text,true);
 end $$;
-grant usage on schema realtime to nearby_api;
-grant execute on function realtime.send(jsonb,text,text,boolean) to nearby_api;
-
 create function private.related(a uuid,b uuid) returns boolean language sql stable set search_path='' as $$
   select private.active(a) and private.active(b) and not private.blocked(a,b) and (
     private.nearby_pair(a,b) or private.friends(a,b) or private.chat_for(a,b) is not null or
@@ -244,6 +241,12 @@ grant execute on all functions in schema private to nearby_api;
 
 create policy nearby_inbox_read on realtime.messages for select to authenticated using (
   extension='broadcast' and topic='inbox:'||(select auth.uid())::text
+  and (public.nearby('authorize_inbox')->>'allowed')::boolean
+);
+-- A restrictive boundary also constrains any service-provided permissive policy.
+-- Authorization must match the requested channel, not only a probe row's topic.
+create policy nearby_inbox_boundary on realtime.messages as restrictive for select to authenticated using (
+  extension='broadcast' and (select realtime.topic())='inbox:'||(select auth.uid())::text
   and (public.nearby('authorize_inbox')->>'allowed')::boolean
 );
 

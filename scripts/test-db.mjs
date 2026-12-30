@@ -294,6 +294,12 @@ await check('T34 every private table has RLS and privileged endpoints reject cli
   assert.equal((await db.query("select count(*) n from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='private' and c.relkind='r' and not c.relrowsecurity")).rows[0].n,'0');
   assert.equal((await db.query("select has_function_privilege('authenticated','public.nearby_worker(text,jsonb)','execute') allowed")).rows[0].allowed,false);
   assert.equal((await db.query("select count(*) n from storage.buckets where id in ('nearby-media','nearby-staging') and public")).rows[0].n,'0');
+  for(const fn of ['private.actor(boolean)','private.visible(uuid)','private.recent_session()','private.revoke_sessions(uuid)','private.auth_user_exists(uuid)','private.notify_user(uuid)']){
+    assert.equal((await db.query("select has_function_privilege('authenticated',$1,'execute') allowed",[fn])).rows[0].allowed,false);
+  }
+  for(const role of ['nearby_api','nearby_worker']){
+    assert.equal((await db.query("select has_schema_privilege($1,'auth','usage') allowed",[role])).rows[0].allowed,false);
+  }
 });
 console.log(`DATABASE CHECKS ${count} passed. Native harness is SQL evidence only.`);
 await db.end();

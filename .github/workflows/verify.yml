@@ -47,10 +47,13 @@ jobs:
           JS
           docker stop nearby-media-verify
       - name: Install pinned Flutter SDK
+        id: flutter_sdk
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: |
           git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - name: Flutter checks
+        if: ${{ !cancelled() && steps.flutter_sdk.outcome == 'success' }}
         working-directory: mobile
         run: |
           flutter pub get
@@ -84,7 +87,7 @@ jobs:
         if: ${{ !cancelled() && steps.settings.outcome == 'success' }}
         run: node --env-file=supabase/functions/.env.local scripts/test-media-api.mjs
       - name: Flutter production adapter against the actual local stack
-        if: ${{ !cancelled() && steps.settings.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.settings.outcome == 'success' && steps.flutter_sdk.outcome == 'success' }}
         run: |
           npm run seed:local
           cd mobile

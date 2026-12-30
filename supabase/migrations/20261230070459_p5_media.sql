@@ -107,6 +107,8 @@ end $$;
 
 do $$ begin create role nearby_worker nologin noinherit; exception when duplicate_object then null; end $$;
 alter role nearby_worker nologin noinherit nobypassrls;
+grant nearby_worker to postgres;
+grant create on schema private to nearby_worker;
 grant usage on schema private,public,auth to nearby_worker;
 grant select,update,delete on private.media_assets to nearby_worker;
 grant select,update on private.stories to nearby_worker;
@@ -167,6 +169,7 @@ begin
 exception when raise_exception then return jsonb_build_object('error','UNAVAILABLE');
 end $$;
 alter function private.worker_dispatch(text,jsonb) owner to nearby_worker;
+revoke create on schema private from nearby_worker;
 revoke all on function private.worker_dispatch(text,jsonb) from public,anon,authenticated;
 grant execute on function private.worker_dispatch(text,jsonb) to service_role;
 grant usage on schema private to service_role;

@@ -94,6 +94,7 @@ class AppController extends ChangeNotifier {
     stage = foreground ? AppStage.checking : AppStage.background;
     clearPrivate();
     changed();
+    await location.stop();
     await backend.unsubscribe();
     _ticker?.cancel();
     try {
@@ -204,6 +205,7 @@ class AppController extends ChangeNotifier {
       stage = AppStage.background;
       clearPrivate();
       changed();
+      await location.stop();
       await backend.unsubscribe();
       await stopPresence(cancel: false);
     } else {
@@ -238,6 +240,7 @@ class AppController extends ChangeNotifier {
     stage = AppStage.checking;
     clearPrivate();
     changed();
+    await location.stop();
     await stopPresence(cancel: true);
     ++generation;
     visibilityId = null;
@@ -279,6 +282,7 @@ class AppController extends ChangeNotifier {
     _ticker?.cancel();
     unawaited(_auth?.cancel());
     unawaited(_settings?.cancel());
+    unawaited(location.stop());
     unawaited(backend.unsubscribe());
     super.dispose();
   }

@@ -3,6 +3,8 @@ create schema if not exists extensions;
 
 do $$ begin create role nearby_api nologin noinherit; exception when duplicate_object then null; end $$;
 alter role nearby_api nologin noinherit nobypassrls;
+grant nearby_api to postgres;
+grant create on schema private to nearby_api;
 grant usage on schema private, public, auth, extensions to nearby_api;
 grant select (id, email_confirmed_at) on auth.users to nearby_api;
 grant select (id, user_id, created_at, not_after) on auth.sessions to nearby_api;
@@ -110,6 +112,7 @@ end $$;
 
 grant execute on all functions in schema private to nearby_api;
 alter function private.dispatch(text,jsonb) owner to nearby_api;
+revoke create on schema private from nearby_api;
 revoke all on function private.dispatch(text,jsonb) from public,anon,authenticated;
 grant execute on function private.dispatch(text,jsonb) to authenticated;
 

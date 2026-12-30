@@ -34,11 +34,27 @@ abstract class LocationPort {
   Future<void> appSettings();
   Future<void> locationSettings();
   Future<LocationFix> current();
+  Future<void> stop() async {}
 }
 
 class DeviceLocation implements LocationPort {
+  DeviceLocation({Stream<LocationFix> Function()? fixes})
+    : _fixes = fixes ?? _deviceFixes;
+  final Stream<LocationFix> Function() _fixes;
+  StreamSubscription<LocationFix>? _reading;
+  Completer<LocationFix>? _pending;
+  static Stream<LocationFix> _deviceFixes() => Geolocator.getPositionStream(
+    locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+  ).map((p) => LocationFix(p.latitude, p.longitude, p.accuracy, p.timestamp));
   @override
-  Stream<void> get changes => Geolocator.getServiceStatusStream().map((_) {});
+  Stream<void> get changes {
+    try {
+      return Geolocator.getServiceStatusStream().map((_) {});
+    } catch (_) {
+      return const Stream.empty();
+    }
+  }
+
   @override
   Future<LocationState> inspect() async {
     final p = await Geolocator.checkPermission();
@@ -69,12 +85,41 @@ class DeviceLocation implements LocationPort {
 
   @override
   Future<LocationFix> current() async {
-    final p = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 15),
-      ),
+    await stop();
+    final pending = Completer<LocationFix>();
+    _pending = pending;
+    _reading = _fixes().listen(
+      (fix) {
+        if (!pending.isCompleted) {
+          pending.complete(fix);
+        }
+      },
+      onError: (Object error) {
+        if (!pending.isCompleted) {
+          pending.completeError(error);
+        }
+      },
     );
-    return LocationFix(p.latitude, p.longitude, p.accuracy, p.timestamp);
+    try {
+      return await pending.future.timeout(const Duration(seconds: 15));
+    } finally {
+      if (identical(_pending, pending)) {
+        _pending = null;
+        final reading = _reading;
+        _reading = null;
+        await reading?.cancel();
+      }
+    }
+  }
+
+  @override
+  Future<void> stop() async {
+    final pending = _pending, reading = _reading;
+    _pending = null;
+    _reading = null;
+    if (pending != null && !pending.isCompleted) {
+      pending.completeError(StateError('Location reading stopped'));
+    }
+    await reading?.cancel();
   }
 }

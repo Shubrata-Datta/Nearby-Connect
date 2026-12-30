@@ -50,7 +50,10 @@ jobs:
           node --env-file=supabase/functions/.env.local scripts/test-db.mjs
           node --env-file=supabase/functions/.env.local scripts/test-concurrency.mjs
       - name: Auth, HTTP API, Realtime and deletion integration
-        run: npm run test:api
+        run: |
+          npm run test:api
+          node --env-file=supabase/functions/.env.local scripts/test-auth-email.mjs
+          node --env-file=supabase/functions/.env.local scripts/test-media-api.mjs
       - name: Stop disposable local services
         if: always()
         run: node node_modules/supabase/dist/supabase.js stop

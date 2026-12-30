@@ -1,0 +1,65 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nearby/app/controller.dart';
+import 'package:nearby/core/backend.dart';
+import 'package:nearby/core/pending_presence.dart';
+
+import 'support/fakes.dart';
+
+void main() {
+  test('T12 hidden location never uploads; chosen duration is not extended by refresh', () async {
+    final b = TestBackend(), l = TestLocation();
+    final now = DateTime.now().toUtc();
+    b.handler = (op, a) async => switch (op) {
+      'bootstrap' => b.profile,
+      'start_visibility' => {
+        'session_id': 'session',
+        'until_at': now.add(const Duration(minutes: 15)).toIso8601String(),
+        'sequence': 0,
+        'server_now': now.toIso8601String(),
+      },
+      'update_presence' => {
+        'fresh_until': now.add(const Duration(seconds: 90)).toIso8601String(),
+      },
+      'list_nearby' => {'items': []},
+      _ => {},
+    };
+    final c = AppController(b, l);
+    await c.start();
+    expect(b.calls, isNot(contains('update_presence')));
+    await c.startVisibility(15);
+    final expiry = c.visibleUntil;
+    await c.refreshFix();
+    expect(c.visibleUntil, expiry);
+    expect(b.calls.where((x) => x == 'start_visibility').length, 1);
+    await c.stopPresence(cancel: true);
+    expect(c.visible, false);
+    c.dispose();
+  });
+  test(
+    'T13 offline cancellation is durable and flushed before the next upload',
+    () async {
+      final b = TestBackend(),
+          l = TestLocation(),
+          store = MemoryPendingPresence();
+      var offline = true;
+      b.handler = (op, a) async {
+        if (op == 'end_visibility' && offline) {
+          throw const ApiFailure('NETWORK');
+        }
+        return {};
+      };
+      final c = AppController(b, l, pending: store)
+        ..visibilityId = 'old'
+        ..visibleUntil = DateTime.now().add(const Duration(minutes: 30));
+      await c.stopPresence(cancel: true);
+      expect(c.visible, false);
+      expect(c.removalPending, true);
+      expect((await store.read('mina'))?['operation'], 'end_visibility');
+      offline = false;
+      await c.flushPresence();
+      expect(await store.read('mina'), null);
+      expect(c.removalPending, false);
+      c.dispose();
+    },
+  );
+}

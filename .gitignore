@@ -1,0 +1,15 @@
+node_modules/
+.tools/
+.local/
+.env
+.env.*
+!.env.example
+mobile/local.json
+mobile/local.*.json
+!mobile/local.example.json
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+*.jks
+*.keystore
+evidence/raw/

@@ -1,0 +1,16 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set search_path=public,extensions;
+select plan(10);
+select ok(not has_table_privilege('authenticated','private.current_locations','select'),'T11 private locations are not directly readable');
+select ok(not has_table_privilege('authenticated','private.profiles','select'),'T11 no bulk profile listing');
+select ok(not has_table_privilege('authenticated','private.messages','select'),'T18 messages require the authorized API');
+select ok(not has_table_privilege('authenticated','private.reports','select'),'T31 reports are restricted');
+select ok(not has_table_privilege('authenticated','private.staff','insert'),'T31 staff cannot be self-assigned');
+select ok(not has_function_privilege('anon','public.nearby(text,jsonb)','execute'),'T08 anonymous social access denied');
+select ok(not has_function_privilege('authenticated','public.nearby_worker(text,jsonb)','execute'),'T34 worker cannot be called by clients');
+select ok(not exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='private' and c.relkind='r' and not c.relrowsecurity),'T34 all private tables also have RLS');
+select ok(not exists(select 1 from storage.buckets where id in ('nearby-staging','nearby-media') and public),'T29 media buckets remain private');
+select ok(exists(select 1 from pg_indexes where schemaname='private' and tablename='current_locations' and indexdef like '%gist%'),'T37 geography has a spatial index');
+select * from finish();
+rollback;

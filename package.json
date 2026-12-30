@@ -1,0 +1,33 @@
+{
+  "name": "nearby_codex_starter",
+  "version": "1.0.0",
+  "description": "Local tooling and server tests for the Nearby Flutter pilot",
+  "private": true,
+  "scripts": {
+    "test": "node --test supabase/tests/media/*.test.mjs",
+    "test:db": "node scripts/test-db.mjs",
+    "test:concurrency": "node scripts/test-concurrency.mjs",
+    "test:api": "node --env-file=supabase/functions/.env.local scripts/test-local-api.mjs",
+    "audit:privacy": "node scripts/audit.mjs",
+    "benchmark": "node scripts/benchmark-db.mjs",
+    "seed:local": "node --env-file=supabase/functions/.env.local scripts/seed-local.mjs",
+    "media:local": "node --env-file=supabase/functions/.env.local supabase/functions/media/gateway.mjs",
+    "worker:local": "node --env-file=supabase/functions/.env.local supabase/functions/safety/worker.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Shubrata-Datta/Nearby-Connect.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Shubrata-Datta/Nearby-Connect/issues"
+  },
+  "homepage": "https://github.com/Shubrata-Datta/Nearby-Connect#readme",
+  "devDependencies": {
+    "pg": "8.16.3",
+    "supabase": "3.8.0"
+  }
+}

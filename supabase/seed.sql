@@ -1,0 +1,3 @@
+-- Local stack starts empty and hidden. Create verified synthetic accounts with:
+-- node --env-file=supabase/functions/.env.local scripts/seed-local.mjs
+-- The script uses only the loopback Auth Admin API, never dashboard edits.

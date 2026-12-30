@@ -1,0 +1,693 @@
+{
+  "format_version": 1,
+  "purpose": "Synthetic examples for domain, widget, database and authorized integration tests. All names and values are fictional. These are case definitions, not results from an app.",
+  "instructions": [
+    "Apply each case's flat overrides to its suite defaults. Reset state before every case. Assert every field in expected against the actual implementation.",
+    "The clock is controlled. Use a synthetic base point and ST_Project on a geography for distance_m. Check the resulting distance before the database assertion. Use exact numbers in pure rules tests.",
+    "Presence ages are seconds relative to server time. Story tests use the boolean nearby after section 4.3. Each Story author is active unless overridden.",
+    "Capture values are desired policy. Device checks must validate actual platform behavior separately. Do not simulate a hardware pass.",
+    "Entry tests assume an active account and completed onboarding. An allowed switch with a bad fix passes the entry check but cannot start Nearby."
+  ],
+  "suites": [
+    {
+      "id": "G",
+      "title": "Location entry",
+      "related_checks": [
+        "T03",
+        "T04",
+        "T05",
+        "T06"
+      ],
+      "defaults": {
+        "permission": "while_in_use",
+        "services_on": true,
+        "good_fix": true
+      },
+      "cases": [
+        {
+          "id": "G01",
+          "name": "Already permitted",
+          "overrides": {},
+          "expected": {
+            "main_app": true,
+            "location_usable": true
+          }
+        },
+        {
+          "id": "G02",
+          "name": "First visit",
+          "overrides": {
+            "permission": "undetermined"
+          },
+          "expected": {
+            "main_app": false,
+            "location_usable": false
+          }
+        },
+        {
+          "id": "G03",
+          "name": "Denied after install",
+          "overrides": {
+            "permission": "denied"
+          },
+          "expected": {
+            "main_app": false,
+            "location_usable": false
+          }
+        },
+        {
+          "id": "G04",
+          "name": "Permission unavailable",
+          "overrides": {
+            "permission": "restricted"
+          },
+          "expected": {
+            "main_app": false,
+            "location_usable": false
+          }
+        },
+        {
+          "id": "G05",
+          "name": "OS switch disabled",
+          "overrides": {
+            "services_on": false
+          },
+          "expected": {
+            "main_app": false,
+            "location_usable": false
+          }
+        },
+        {
+          "id": "G06",
+          "name": "One-time permission has expired",
+          "overrides": {
+            "permission": "expired"
+          },
+          "expected": {
+            "main_app": false,
+            "location_usable": false
+          }
+        },
+        {
+          "id": "G07",
+          "name": "Insufficient accuracy",
+          "overrides": {
+            "good_fix": false
+          },
+          "expected": {
+            "main_app": true,
+            "location_usable": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "N",
+      "title": "Nearby eligibility",
+      "related_checks": [
+        "T09",
+        "T10",
+        "T11",
+        "T12",
+        "T13",
+        "T14"
+      ],
+      "defaults": {
+        "viewer_id": "mina",
+        "author_id": "rafi",
+        "both_active": true,
+        "viewer_visible": true,
+        "author_visible": true,
+        "blocked_by_viewer": false,
+        "blocked_by_author": false,
+        "viewer_receipt_age_s": 5,
+        "author_receipt_age_s": 5,
+        "viewer_remaining_s": 600,
+        "author_remaining_s": 600,
+        "accurate_samples": true,
+        "distance_m": 320
+      },
+      "cases": [
+        {
+          "id": "N01",
+          "name": "Eligible pair",
+          "overrides": {},
+          "expected": {
+            "eligible": true
+          }
+        },
+        {
+          "id": "N02",
+          "name": "Inside",
+          "overrides": {
+            "distance_m": 499
+          },
+          "expected": {
+            "eligible": true
+          }
+        },
+        {
+          "id": "N03",
+          "name": "Inclusive boundary",
+          "overrides": {
+            "distance_m": 500
+          },
+          "expected": {
+            "eligible": true
+          }
+        },
+        {
+          "id": "N04",
+          "name": "Outside",
+          "overrides": {
+            "distance_m": 501
+          },
+          "expected": {
+            "eligible": false
+          }
+        },
+        {
+          "id": "N05",
+          "name": "Self",
+          "overrides": {
+            "author_id": "mina",
+            "distance_m": 0
+          },
+          "expected": {
+            "eligible": false
+          }
+        },
+        {
+          "id": "N06",
+          "name": "Viewer hidden",
+          "overrides": {
+            "viewer_visible": false
+          },
+          "expected": {
+            "eligible": false
+          }
+        },
+        {
+          "id": "N07",
+          "name": "Author hidden",
+          "overrides": {
+            "author_visible": false
+          },
+          "expected": {
+            "eligible": false
+          }
+        },
+        {
+          "id": "N08",
+          "name": "Blocked by viewer",
+          "overrides": {
+            "blocked_by_viewer": true
+          },
+          "expected": {
+            "eligible": false
+          }
+        },
+        {
+          "id": "N09",
+          "name": "Blocked by author",
+          "overrides": {
+            "blocked_by_author": true
+          },
+          "expected": {
+            "eligible": false
+          }
+        },
+        {
+          "id": "N10",
+          "name": "Receipt fresh",
+          "overrides": {
+            "author_receipt_age_s": 89
+          },
+          "expected": {
+            "eligible": true
+          }
+        },
+        {
+          "id": "N11",
+          "name": "Receipt expired",
+          "overrides": {
+            "author_receipt_age_s": 90
+          },
+          "expected": {
+            "eligible": false
+          }
+        },
+        {
+          "id": "N12",
+          "name": "Viewer stale",
+          "overrides": {
+            "viewer_receipt_age_s": 90
+          },
+          "expected": {
+            "eligible": false
+          }
+        },
+        {
+          "id": "N13",
+          "name": "Author end time reached",
+          "overrides": {
+            "author_remaining_s": 0
+          },
+          "expected": {
+            "eligible": false
+          }
+        },
+        {
+          "id": "N14",
+          "name": "Viewer end time reached",
+          "overrides": {
+            "viewer_remaining_s": 0
+          },
+          "expected": {
+            "eligible": false
+          }
+        },
+        {
+          "id": "N15",
+          "name": "Ineligible account",
+          "overrides": {
+            "both_active": false
+          },
+          "expected": {
+            "eligible": false
+          }
+        },
+        {
+          "id": "N16",
+          "name": "Imprecise input",
+          "overrides": {
+            "accurate_samples": false
+          },
+          "expected": {
+            "eligible": false
+          }
+        },
+        {
+          "id": "N17",
+          "name": "Future receipt",
+          "overrides": {
+            "author_receipt_age_s": -1
+          },
+          "expected": {
+            "eligible": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "title": "Consent and privileges",
+      "related_checks": [
+        "T15",
+        "T16",
+        "T17",
+        "T18",
+        "T19",
+        "T20",
+        "T21",
+        "T24"
+      ],
+      "defaults": {
+        "actor_is_participant": true,
+        "both_active": true,
+        "block_either_way": false,
+        "chat": "accepted",
+        "friendship": "none",
+        "in_range": true
+      },
+      "cases": [
+        {
+          "id": "C01",
+          "name": "No consent",
+          "overrides": {
+            "chat": "none"
+          },
+          "expected": {
+            "may_send_message": false,
+            "friend_privileges": false
+          }
+        },
+        {
+          "id": "C02",
+          "name": "Pending chat",
+          "overrides": {
+            "chat": "pending"
+          },
+          "expected": {
+            "may_send_message": false,
+            "friend_privileges": false
+          }
+        },
+        {
+          "id": "C03",
+          "name": "Declined chat",
+          "overrides": {
+            "chat": "declined"
+          },
+          "expected": {
+            "may_send_message": false,
+            "friend_privileges": false
+          }
+        },
+        {
+          "id": "C04",
+          "name": "Chat accepted",
+          "overrides": {},
+          "expected": {
+            "may_send_message": true,
+            "friend_privileges": false
+          }
+        },
+        {
+          "id": "C05",
+          "name": "Friendship pending",
+          "overrides": {
+            "friendship": "pending"
+          },
+          "expected": {
+            "may_send_message": true,
+            "friend_privileges": false
+          }
+        },
+        {
+          "id": "C06",
+          "name": "Friendship confirmed",
+          "overrides": {
+            "friendship": "confirmed"
+          },
+          "expected": {
+            "may_send_message": true,
+            "friend_privileges": true
+          }
+        },
+        {
+          "id": "C07",
+          "name": "Outside radius after acceptance",
+          "overrides": {
+            "in_range": false,
+            "friendship": "confirmed"
+          },
+          "expected": {
+            "may_send_message": true,
+            "friend_privileges": true
+          }
+        },
+        {
+          "id": "C08",
+          "name": "Unfriended",
+          "overrides": {
+            "friendship": "ended"
+          },
+          "expected": {
+            "may_send_message": true,
+            "friend_privileges": false
+          }
+        },
+        {
+          "id": "C09",
+          "name": "Blocked race",
+          "overrides": {
+            "block_either_way": true,
+            "friendship": "confirmed"
+          },
+          "expected": {
+            "may_send_message": false,
+            "friend_privileges": false
+          }
+        },
+        {
+          "id": "C10",
+          "name": "Third account",
+          "overrides": {
+            "actor_is_participant": false
+          },
+          "expected": {
+            "may_send_message": false,
+            "friend_privileges": false
+          }
+        },
+        {
+          "id": "C11",
+          "name": "After unblock requires new consent",
+          "overrides": {
+            "chat": "closed",
+            "friendship": "ended"
+          },
+          "expected": {
+            "may_send_message": false,
+            "friend_privileges": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "S",
+      "title": "Story access and desired capture policy",
+      "related_checks": [
+        "T22",
+        "T23",
+        "T24",
+        "T25",
+        "T26",
+        "T27",
+        "T29"
+      ],
+      "defaults": {
+        "audience": "nearby",
+        "nearby": true,
+        "active_author": true,
+        "eligible_viewer": true,
+        "is_owner": false,
+        "friendship": "none",
+        "chat": "none",
+        "blocked": false,
+        "story_age_s": 120,
+        "publication": "live"
+      },
+      "cases": [
+        {
+          "id": "S01",
+          "name": "Eligible stranger",
+          "overrides": {},
+          "expected": {
+            "access": "view",
+            "capture": "restrict"
+          }
+        },
+        {
+          "id": "S02",
+          "name": "Chat only",
+          "overrides": {
+            "chat": "accepted"
+          },
+          "expected": {
+            "access": "view",
+            "capture": "restrict"
+          }
+        },
+        {
+          "id": "S03",
+          "name": "Pending friend",
+          "overrides": {
+            "chat": "accepted",
+            "friendship": "pending"
+          },
+          "expected": {
+            "access": "view",
+            "capture": "restrict"
+          }
+        },
+        {
+          "id": "S04",
+          "name": "Confirmed friend",
+          "overrides": {
+            "chat": "accepted",
+            "friendship": "confirmed"
+          },
+          "expected": {
+            "access": "view",
+            "capture": "allow"
+          }
+        },
+        {
+          "id": "S05",
+          "name": "Former friend",
+          "overrides": {
+            "chat": "accepted",
+            "friendship": "ended"
+          },
+          "expected": {
+            "access": "view",
+            "capture": "restrict"
+          }
+        },
+        {
+          "id": "S06",
+          "name": "Unresolved relationship",
+          "overrides": {
+            "friendship": "unknown"
+          },
+          "expected": {
+            "access": "wait",
+            "capture": "protect_pending"
+          }
+        },
+        {
+          "id": "S07",
+          "name": "Friends audience with chat only",
+          "overrides": {
+            "audience": "friends",
+            "chat": "accepted"
+          },
+          "expected": {
+            "access": "deny",
+            "capture": "no_content"
+          }
+        },
+        {
+          "id": "S08",
+          "name": "Distant friend in Friends",
+          "overrides": {
+            "audience": "friends",
+            "nearby": false,
+            "friendship": "confirmed"
+          },
+          "expected": {
+            "access": "view",
+            "capture": "allow"
+          }
+        },
+        {
+          "id": "S09",
+          "name": "Distant friend in Nearby",
+          "overrides": {
+            "nearby": false,
+            "friendship": "confirmed"
+          },
+          "expected": {
+            "access": "deny",
+            "capture": "no_content"
+          }
+        },
+        {
+          "id": "S10",
+          "name": "Confirmed but blocked",
+          "overrides": {
+            "blocked": true,
+            "friendship": "confirmed"
+          },
+          "expected": {
+            "access": "deny",
+            "capture": "no_content"
+          }
+        },
+        {
+          "id": "S11",
+          "name": "Author",
+          "overrides": {
+            "is_owner": true,
+            "nearby": false
+          },
+          "expected": {
+            "access": "view",
+            "capture": "allow"
+          }
+        },
+        {
+          "id": "S12",
+          "name": "Signed out",
+          "overrides": {
+            "eligible_viewer": false
+          },
+          "expected": {
+            "access": "deny",
+            "capture": "no_content"
+          }
+        },
+        {
+          "id": "S13",
+          "name": "Author suspended",
+          "overrides": {
+            "active_author": false
+          },
+          "expected": {
+            "access": "deny",
+            "capture": "no_content"
+          }
+        },
+        {
+          "id": "S14",
+          "name": "Last live second",
+          "overrides": {
+            "story_age_s": 86399
+          },
+          "expected": {
+            "access": "view",
+            "capture": "restrict"
+          }
+        },
+        {
+          "id": "S15",
+          "name": "Exact expiry",
+          "overrides": {
+            "story_age_s": 86400
+          },
+          "expected": {
+            "access": "deny",
+            "capture": "no_content"
+          }
+        },
+        {
+          "id": "S16",
+          "name": "Deleted",
+          "overrides": {
+            "publication": "deleted"
+          },
+          "expected": {
+            "access": "deny",
+            "capture": "no_content"
+          }
+        },
+        {
+          "id": "S17",
+          "name": "Moderated",
+          "overrides": {
+            "publication": "removed"
+          },
+          "expected": {
+            "access": "deny",
+            "capture": "no_content"
+          }
+        },
+        {
+          "id": "S18",
+          "name": "Not published",
+          "overrides": {
+            "publication": "draft"
+          },
+          "expected": {
+            "access": "deny",
+            "capture": "no_content"
+          }
+        },
+        {
+          "id": "S19",
+          "name": "Former friend in Friends",
+          "overrides": {
+            "audience": "friends",
+            "friendship": "ended"
+          },
+          "expected": {
+            "access": "deny",
+            "capture": "no_content"
+          }
+        }
+      ]
+    }
+  ]
+}

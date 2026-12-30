@@ -1,0 +1,56 @@
+name: Nearby local verification
+on:
+  push:
+    branches: [codex/p0-p7-local]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nearby-verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  local-stack:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      FFMPEG_PATH: ffmpeg
+      FFPROBE_PATH: ffprobe
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 26.1.0
+          package-manager-cache: false
+      - run: npm ci
+      - name: Install local media tools
+        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: npm test && npm run audit:privacy
+      - name: Install pinned Flutter SDK
+        run: |
+          git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Flutter checks
+        working-directory: mobile
+        run: |
+          flutter pub get
+          dart format --output=none --set-exit-if-changed lib test integration_test
+          flutter analyze
+          flutter test --concurrency=2
+      - name: Start disposable Supabase services with redacted output
+        run: node scripts/start-local-stack.mjs
+      - run: node scripts/write-local-env.mjs
+      - name: Require private channels in this local tenant
+        run: node --env-file=supabase/functions/.env.local scripts/lock-local-realtime.mjs
+      - name: Real local database policies and parallel transactions
+        run: |
+          node node_modules/supabase/dist/supabase.js test db
+          node --env-file=supabase/functions/.env.local scripts/test-db.mjs
+          node --env-file=supabase/functions/.env.local scripts/test-concurrency.mjs
+      - name: Auth, HTTP API, Realtime and deletion integration
+        run: npm run test:api
+      - name: Stop disposable local services
+        if: always()
+        run: node node_modules/supabase/dist/supabase.js stop

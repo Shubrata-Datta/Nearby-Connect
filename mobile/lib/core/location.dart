@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:geolocator/geolocator.dart';
 
 enum LocationAccess { unknown, denied, restricted, granted }
@@ -44,7 +46,15 @@ class DeviceLocation implements LocationPort {
   StreamSubscription<LocationFix>? _reading;
   Completer<LocationFix>? _pending;
   static Stream<LocationFix> _deviceFixes() => Geolocator.getPositionStream(
-    locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+    // The fused provider can open Google's settings-resolution activity even
+    // after permission and device location are enabled. Collect a foreground
+    // native fix without silently starting another settings/consent flow.
+    locationSettings: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+        ? AndroidSettings(
+            accuracy: LocationAccuracy.high,
+            forceLocationManager: true,
+          )
+        : const LocationSettings(accuracy: LocationAccuracy.high),
   ).map((p) => LocationFix(p.latitude, p.longitude, p.accuracy, p.timestamp));
   @override
   Stream<void> get changes {

@@ -1,19 +1,19 @@
 # Nearby app | Build status
 
-**Current checkpoint** — P0–P6 implemented; P7 verification in progress. Latest checks: 23 Flutter tests, 67 SQL checks on both native and actual Supabase databases, 3 concurrent scenarios, 6 media/worker tests, 15 actual Supabase pgTAP checks and 25 privacy/config review checks passed. The HTTP/WebSocket/email/Storage and production Flutter-adapter suites are being repaired and rerun in disposable local CI services. Physical Android/iPhone capture and two-device checks remain unverified. See [P7 evidence](evidence/P7.md) and [acceptance results](spec/acceptance.csv) for observed coverage and failures.
+**Current checkpoint** — P0–P6 implemented; P7 local service verification passed. [CI run 11](https://github.com/Shubrata-Datta/Nearby-Connect/actions/runs/52718313213) passed: 25 Flutter tests, 1 production Flutter-adapter service flow, 67 SQL checks, 3 concurrent scenarios, 15 pgTAP checks, 35 Auth/API/Realtime checks, the complete local email flow, 20 media/Storage checks, 6 pipeline/worker tests and 25 privacy/config review checks. Actual account/file removal and repeat cleanup passed. Three Android emulator smoke tests passed with permission denied; the granted variant and final clean APK are in progress. Physical Android/iPhone capture and two-device checks remain unverified. See [P7 evidence](evidence/P7.md) and [acceptance results](spec/acceptance.csv).
 
 **Next action** — Finish Android artifact/device smoke verification and evidence handoff. Keep incomplete service/device obligations explicit. Obtain owner confirmation before any push to main.
 
 | Phase | Deliverable | Checks | Status | Evidence or blocker |
 | --- | --- | --- | --- | --- |
-| P0 | Project setup | T01–T02 | Implemented; partially verified | evidence/P0.md; 2 Flutter tests pass; T02 blocked: Docker missing |
-| P1 | Entry and accounts | T03–T08 | Implemented; partially verified | evidence/P1.md; 13 Flutter tests pass; Auth and OS integration blocked |
-| P2 | Discovery | T09–T14 | Implemented; partially verified | evidence/P2.md; 15 Flutter tests pass; PostGIS and two-device checks pending |
-| P3 | Conversations and friendship | T15–T21 | Implemented; SQL verified, transport partial | evidence/P3.md; 29 native DB checks, Flutter 15 tests; websocket and two-device checks unrun |
-| P4 | Stories and capture | T22–T27 | Implemented; SQL and adapter tests pass, devices unverified | evidence/P4.md; 17 Flutter and 29 native SQL checks; Android/iPhone capture unrun |
-| P5 | Media | T28–T30 | Implemented; pipeline and SQL verified, Storage integration blocked | evidence/P5.md; 4 media tests, 31 native SQL checks; full local Storage requires Docker |
-| P6 | Safety and deletion | T31–T34 | Implemented; SQL and worker verified, live services partial | evidence/P6.md; 63 SQL, 17 Flutter, 5 media/worker tests pass; full GoTrue/Storage integration blocked |
-| P7 | Pilot verification | T35–T38 | In progress; device verification incomplete | evidence/P7.md; APK compiled, 10,000-account spatial benchmark recorded; service suite/emulator verification in progress |
+| P0 | Project setup | T01–T02 | Local setup/build verified; configured phone partial | Clean disposable Supabase replay, safe-bootstrap widget/emulator checks; evidence/P7.md |
+| P1 | Entry and accounts | T03–T08 | Local services verified; physical OS transitions partial | Real confirmation/recovery/sign-out, account isolation, denied emulator gate; evidence/P7.md |
+| P2 | Discovery | T09–T14 | Database and Flutter service flow verified; two-device physical checks pending | Inclusive boundaries, freshness, cancellation, production adapter discovery, foreground cadence regression; evidence/P7.md |
+| P3 | Conversations and friendship | T15–T21 | Verified with local services | Consent, separate friendship, concurrency, actual private WebSocket denial/delivery/reconnect and Bangla round-trip; evidence/P7.md |
+| P4 | Stories and capture | T22–T27 | Backend/widget checks verified; physical capture incomplete | Audience/expiry/replies verified; emulator secure-window transitions pass; Android phone/iPhone checks unrun; evidence/P7.md |
+| P5 | Media | T28–T30 | Local processing/Storage verified | Photo/video processing, sanitized metadata, range/block denial, actual Storage removal and cleanup retry; evidence/P7.md |
+| P6 | Safety and deletion | T31–T34 | Local backend/deletion verified; operator/device walkthrough partial | Restricted reports/moderation, limits, GoTrue/Storage removal, old-session denial and idempotent cleanup; evidence/P7.md |
+| P7 | Pilot verification | T35–T38 | Final artifact in progress; physical pilot verification incomplete | Green full CI; narrow/large-text widgets; emulator checks; benchmark; evidence/P7.md |
 
 ## Decisions still open before public release
 

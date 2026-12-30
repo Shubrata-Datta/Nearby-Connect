@@ -4,7 +4,6 @@ import 'package:nearby/core/backend.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
-
 import '../test/support/fakes.dart';
 
 // Explicitly run against the disposable stack. Only the location adapter is
@@ -78,6 +77,11 @@ void main() {
       await controllers.first.refreshDiscovery();
       expect(controllers.first.nearbyCards, isEmpty);
       await controllers.first.signOut();
+      final signedOutBy = DateTime.now().add(const Duration(seconds: 15));
+      while (controllers.first.stage == AppStage.checking &&
+          DateTime.now().isBefore(signedOutBy)) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
       expect(controllers.first.me, isNull);
       expect(controllers.first.nearbyCards, isEmpty);
       expect(controllers.first.stage, AppStage.signedOut);

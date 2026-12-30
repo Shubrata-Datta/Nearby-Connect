@@ -25,6 +25,7 @@ jobs:
           node-version: 26.1.0
           package-manager-cache: false
       - run: npm ci
+        id: dependencies
       - name: Install local media tools
         run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: npm test && npm run audit:privacy
@@ -41,12 +42,16 @@ jobs:
           flutter test --concurrency=2
       - name: Start disposable Supabase services with redacted output
         id: services
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node scripts/start-local-stack.mjs
       - run: node scripts/write-local-env.mjs
         id: settings
+        if: ${{ !cancelled() && steps.services.outcome == 'success' }}
       - name: Require private channels in this local tenant
+        if: ${{ !cancelled() && steps.settings.outcome == 'success' }}
         run: node --env-file=supabase/functions/.env.local scripts/lock-local-realtime.mjs
       - name: Real local database policies and parallel transactions
+        if: ${{ !cancelled() && steps.settings.outcome == 'success' }}
         run: |
           node node_modules/supabase/dist/supabase.js test db
           node --env-file=supabase/functions/.env.local scripts/test-db.mjs

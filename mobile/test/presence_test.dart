@@ -8,6 +8,25 @@ import 'support/fakes.dart';
 
 void main() {
   test(
+    'T14 upload outage stays distinct from an inaccurate sensor fix',
+    () async {
+      final b = TestBackend(), l = TestLocation();
+      final now = DateTime.now().toUtc();
+      b.handler = (op, a) async => throw const ApiFailure('NETWORK');
+      l.reading = LocationFix(0, 0, 20, now);
+      final c = AppController(b, l)
+        ..stage = AppStage.ready
+        ..locationState = const LocationState(LocationAccess.granted, true)
+        ..visibilityId = 'session'
+        ..visibleUntil = now.add(const Duration(minutes: 15));
+      await expectLater(c.refreshFix(), throwsA(isA<ApiFailure>()));
+      expect(c.fix, isNotNull);
+      expect(c.discoveryState, 'offline');
+      expect(c.nearbyCards, isEmpty);
+      c.dispose();
+    },
+  );
+  test(
     'T12 valid foreground fixes upload every 30 seconds and stop in background',
     () async {
       final b = TestBackend(), l = TestLocation();

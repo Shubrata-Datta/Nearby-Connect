@@ -183,11 +183,21 @@ class AppController extends ChangeNotifier {
         notice =
             'Location is too old or approximate. Retry outdoors for Nearby.';
       }
-      if (fix != null && visible) await uploadPresence();
     } catch (_) {
       if (epoch != generation) return;
       fix = null;
       notice = 'No accurate location yet. Retry for Nearby.';
+    }
+    if (fix != null && visible) {
+      try {
+        await uploadPresence();
+      } on ApiFailure catch (error) {
+        nearbyCards = [];
+        discoveryState = error.code == 'NETWORK' ? 'offline' : 'failure';
+        notice = error.message;
+        changed();
+        rethrow;
+      }
     }
     changed();
   }

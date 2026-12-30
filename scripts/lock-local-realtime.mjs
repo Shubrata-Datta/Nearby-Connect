@@ -19,5 +19,8 @@ const query=async sql=>(await exec('docker',['exec',database,'psql','-XAt','-U',
 assert.equal(await query("select count(*) from _realtime.tenants where external_id='realtime-dev'"),'1','Expected exactly this local Realtime tenant');
 await query("update _realtime.tenants set private_only=true where external_id='realtime-dev'");
 assert.equal(await query("select private_only from _realtime.tenants where external_id='realtime-dev'"),'t');
-await exec('docker',['restart',container],{windowsHide:true,timeout:60000});
+// Invalidate the running release's tenant cache. Restarting the CLI container
+// reruns its self-host seed and can restore the permissive tenant default.
+await exec('docker',['exec',container,'/app/bin/realtime','rpc','Realtime.Tenants.Cache.distributed_invalidate_tenant_cache("realtime-dev")'],{windowsHide:true,timeout:30000});
+assert.equal(await query("select private_only from _realtime.tenants where external_id='realtime-dev'"),'t');
 console.log('This local Realtime tenant requires private channels. Run test:api to verify joins.');

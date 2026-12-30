@@ -43,6 +43,7 @@ jobs:
         id: services
         run: node scripts/start-local-stack.mjs
       - run: node scripts/write-local-env.mjs
+        id: settings
       - name: Require private channels in this local tenant
         run: node --env-file=supabase/functions/.env.local scripts/lock-local-realtime.mjs
       - name: Real local database policies and parallel transactions
@@ -51,11 +52,16 @@ jobs:
           node --env-file=supabase/functions/.env.local scripts/test-db.mjs
           node --env-file=supabase/functions/.env.local scripts/test-concurrency.mjs
       - name: Auth, HTTP API, Realtime and deletion integration
-        run: |
-          npm run test:api
-          node --env-file=supabase/functions/.env.local scripts/test-auth-email.mjs
-          node --env-file=supabase/functions/.env.local scripts/test-media-api.mjs
+        if: ${{ !cancelled() && steps.settings.outcome == 'success' }}
+        run: npm run test:api
+      - name: Local registration, confirmation and recovery email
+        if: ${{ !cancelled() && steps.settings.outcome == 'success' }}
+        run: node --env-file=supabase/functions/.env.local scripts/test-auth-email.mjs
+      - name: Actual photo/video processing and private Storage transport
+        if: ${{ !cancelled() && steps.settings.outcome == 'success' }}
+        run: node --env-file=supabase/functions/.env.local scripts/test-media-api.mjs
       - name: Flutter production adapter against the actual local stack
+        if: ${{ !cancelled() && steps.settings.outcome == 'success' }}
         run: |
           npm run seed:local
           cd mobile

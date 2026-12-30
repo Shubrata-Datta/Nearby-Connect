@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Push-Location (Join-Path $projectRoot 'mobile')
 try {
-  dart format --output=none --set-exit-if-changed lib test integration_test
+  dart format --output=none --set-exit-if-changed lib test integration_test service_test
   if ($LASTEXITCODE -ne 0) { throw 'Dart format failed' }
   flutter analyze
   if ($LASTEXITCODE -ne 0) { throw 'Flutter analyze failed' }

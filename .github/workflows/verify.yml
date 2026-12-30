@@ -40,6 +40,7 @@ jobs:
           flutter analyze
           flutter test --concurrency=2
       - name: Start disposable Supabase services with redacted output
+        id: services
         run: node scripts/start-local-stack.mjs
       - run: node scripts/write-local-env.mjs
       - name: Require private channels in this local tenant
@@ -59,6 +60,10 @@ jobs:
           npm run seed:local
           cd mobile
           flutter test service_test/stack_test.dart --concurrency=1 --dart-define-from-file=../.local/flutter-service.json
+      - name: Catalog-only diagnostics on service test failure
+        if: failure() && steps.services.outcome == 'success'
+        continue-on-error: true
+        run: node --env-file=supabase/functions/.env.local scripts/inspect-local-security.mjs
       - name: Stop disposable local services
         if: always()
         run: node node_modules/supabase/dist/supabase.js stop

@@ -19,7 +19,7 @@ alter table realtime.messages enable row level security;
 grant usage on schema realtime to authenticated;
 grant select on realtime.messages to authenticated;
 create function realtime.send(payload jsonb,event text,topic text,private boolean default true) returns void language sql security definer set search_path='' as $$
-  insert into realtime.messages(topic,extension,payload) values(topic,'broadcast',payload)
+  insert into realtime.messages(topic,extension,payload) values(topic,'broadcast',payload||jsonb_build_object('id',gen_random_uuid()))
 $$;
 create table storage.buckets(id text primary key,name text,"public" boolean default false,file_size_limit bigint,allowed_mime_types text[]);
 create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text references storage.buckets(id),name text,owner_id text,metadata jsonb);

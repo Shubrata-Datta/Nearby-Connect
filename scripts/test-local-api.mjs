@@ -30,7 +30,8 @@ async function invalidation(token,user,trigger){
           assert.equal(message.payload.status,'ok');sent=trigger();sent.catch(finish);
         }
         if(message.event==='broadcast'&&message.payload.event==='invalidate'){
-          assert.deepEqual(message.payload.payload,{});finish();
+          // Supabase adds a random event ID to an empty business payload.
+          assert.deepEqual(Object.keys(message.payload.payload),['id']);assert.match(message.payload.payload.id,/^[0-9a-f-]{36}$/);finish();
         }
       }catch(error){finish(error);}
     });

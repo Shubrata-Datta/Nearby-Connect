@@ -105,7 +105,9 @@ await check('T17 T18 accepted chat persists, sends deduplicate and third account
   await db.query('set local role authenticated');
   await db.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:users[2],session_id:sessions[2]})]);
   assert.equal((await db.query('select * from realtime.messages')).rows.length,0);await db.query('reset role');
-  assert.ok((await db.query("select payload from realtime.messages")).rows.every(r=>JSON.stringify(r.payload)==='{}'));
+  const invalidations=(await db.query("select payload from realtime.messages where topic=any($1::text[])",[users.map(id=>`inbox:${id}`)])).rows;
+  assert.ok(invalidations.length>0,'Server notifications must actually be stored');
+  for(const {payload} of invalidations){assert.deepEqual(Object.keys(payload),['id']);assert.match(payload.id,/^[0-9a-f-]{36}$/);}
 });
 await check('T19 separate friendship and unfriend preserves chat',async()=>{
   const cid=await chat();assert.equal((await as(0,'get_profile_card',{target:users[1]})).friendship,false);

@@ -43,6 +43,23 @@ void main() {
         expect(controllers[i].nearbyCards, isEmpty);
       }
       expect(controllers.first.me?['display_name'], 'মিনা');
+      var tokenRefreshResets = 0;
+      void trackRefresh() {
+        if (controllers.first.stage == AppStage.checking) tokenRefreshResets++;
+      }
+
+      controllers.first.addListener(trackRefresh);
+      try {
+        await clients.first.auth.refreshSession();
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(
+          tokenRefreshResets,
+          0,
+          reason: 'Same-account token rotation preserves active screens',
+        );
+      } finally {
+        controllers.first.removeListener(trackRefresh);
+      }
       for (final controller in controllers) {
         await controller.startVisibility(15);
         expect(controller.visible, true, reason: controller.notice);

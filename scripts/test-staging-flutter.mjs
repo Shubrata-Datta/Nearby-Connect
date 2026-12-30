@@ -14,6 +14,6 @@ try{
     ?await exec('powershell.exe',['-NoProfile','-NonInteractive','-Command',`flutter ${args.join(' ')}`],{cwd:'mobile',timeout:300000,maxBuffer:4*1024*1024,windowsHide:true})
     :await exec('flutter',args,{cwd:'mobile',timeout:300000,maxBuffer:4*1024*1024});
   console.log(redact(result.stdout));
-  await writeFile('evidence/P8-flutter.json',JSON.stringify({date:'2026-12-31',tests:1,result:'pass',adapter:'production SupabaseBackend and AppController',backend:'verified hosted staging',location:'synthetic adapter',physicalDevice:false},null,2)+'\n');
+  await writeFile('evidence/P8-flutter.json',JSON.stringify({date:'2026-12-31',tests:1,result:'pass',adapter:'production SupabaseBackend and AppController',backend:'verified hosted staging',location:'synthetic adapter',sameAccountTokenRefreshPreservesScreens:true,physicalDevice:false},null,2)+'\n');
 }catch(error){console.error(redact(error.stdout));console.error(redact(error.stderr));throw Error('STAGING_FLUTTER_TEST_FAILED');}
 finally{await cleanupAccounts();}

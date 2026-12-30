@@ -16,6 +16,8 @@ class TestBackend extends Backend {
   @override
   Stream<void> get authChanges => events.stream;
   @override
+  bool tokenRefreshOnly = false;
+  @override
   Future<Json> call(String op, [Json a = const {}]) async {
     calls.add(op);
     return handler != null

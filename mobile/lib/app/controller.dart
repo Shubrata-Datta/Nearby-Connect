@@ -73,7 +73,17 @@ class AppController extends ChangeNotifier {
       },
     );
     _auth = backend.authChanges.listen((_) {
-      unawaited(recheck());
+      // A rotated token for the current ready account revalidates data without
+      // destroying active forms. Other auth transitions still take the full gate.
+      if (backend.tokenRefreshOnly &&
+          backend.userId == _account &&
+          stage == AppStage.ready &&
+          foreground &&
+          !backend.recovering) {
+        unawaited(refresh());
+      } else {
+        unawaited(recheck());
+      }
     });
     await recheck();
   }

@@ -42,6 +42,23 @@ void main() {
         await controllers[i].startVisibility(15);
         expect(controllers[i].visible, true, reason: controllers[i].notice);
       }
+      var tokenRefreshResets = 0;
+      void trackRefresh() {
+        if (controllers.first.stage == AppStage.checking) tokenRefreshResets++;
+      }
+
+      controllers.first.addListener(trackRefresh);
+      try {
+        await clients.first.auth.refreshSession();
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        expect(
+          tokenRefreshResets,
+          0,
+          reason: 'Refreshing the same account token must preserve active screens and unsent drafts',
+        );
+      } finally {
+        controllers.first.removeListener(trackRefresh);
+      }
       await controllers.first.refreshDiscovery();
       expect(
         controllers.first.nearbyCards.any(

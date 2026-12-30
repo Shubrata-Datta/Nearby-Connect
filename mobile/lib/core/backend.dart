@@ -46,6 +46,7 @@ abstract class Backend {
   ) async => throw const ApiFailure('MEDIA_UNAVAILABLE');
   String? get userId;
   Stream<void> get authChanges;
+  bool get tokenRefreshOnly => false;
   bool get recovering;
   Future<Json> call(String operation, [Json payload = const {}]);
   Future<void> signIn(String email, String password);
@@ -122,13 +123,17 @@ class SupabaseBackend implements Backend {
   }
 
   bool _recovering = false;
+  bool _tokenRefreshOnly = false;
   RealtimeChannel? _channel;
   @override
   String? get userId => client.auth.currentUser?.id;
   @override
   bool get recovering => _recovering;
   @override
+  bool get tokenRefreshOnly => _tokenRefreshOnly;
+  @override
   Stream<void> get authChanges => client.auth.onAuthStateChange.map((event) {
+    _tokenRefreshOnly = event.event == AuthChangeEvent.tokenRefreshed;
     if (event.event == AuthChangeEvent.passwordRecovery) _recovering = true;
   });
   @override

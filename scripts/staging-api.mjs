@@ -34,8 +34,14 @@ export async function invokeWorker(){
   const env=await readFile('.local/staging-edge.env','utf8');
   const token=/^NEARBY_WORKER_TOKEN=([a-f0-9]{64})$/m.exec(env)?.[1];
   if(!token)throw Error('STAGING_WORKER_SETTINGS_REQUIRED');
-  const r=await fetch(`${config.base}/functions/v1/nearby-worker`,{method:'POST',signal:AbortSignal.timeout(115000),headers:workerHeaders(token)});
-  assert.equal(r.status,200,'Hosted worker must run');const result=await r.json();assert.equal(result.retry,0,'Hosted worker must finish without retries');return result;
+  for(let attempt=0;attempt<6;attempt++){
+    const r=await fetch(`${config.base}/functions/v1/nearby-worker`,{method:'POST',signal:AbortSignal.timeout(115000),headers:workerHeaders(token)});
+    const result=await r.json();
+    // A scheduled invocation can already own this isolate. Retry only its
+    // explicit busy response, with a fresh proof; never retry replay denial.
+    if(r.status===409&&result.retry===1&&attempt<5){await wait(1000);continue;}
+    assert.equal(r.status,200,'Hosted worker must run');assert.equal(result.retry,0,'Hosted worker must finish without retries');return result;
+  }
 }
 export async function cleanupAccounts(){
   let failure;
@@ -43,6 +49,9 @@ export async function cleanupAccounts(){
     try{
       // Only accounts created in this run are touched; no bulk Auth deletion.
       if(!account.email.startsWith(`p8-${runId}-`))throw Error('TEST_ACCOUNT_SCOPE_MISMATCH');
+      const existing=await fetch(`${config.base}/auth/v1/admin/users/${account.id}`,{headers:adminHeaders});
+      if(existing.status===404)continue; // A prior scheduled cleanup already finished.
+      assert.equal(existing.status,200,'Isolated test account inspection');
       const current=await auth('token?grant_type=password',{email:account.email,password:account.password});account.token=current.access_token;
       const result=await rpc(account.token,'request_account_deletion',{confirm:'DELETE'});assert.ok(result.receipt,'Secure deletion receipt');
       assert.equal((await rpc(account.token,'bootstrap')).error,'AUTH_REQUIRED','Immediate old-token denial');

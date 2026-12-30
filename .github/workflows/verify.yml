@@ -34,6 +34,7 @@ jobs:
           docker build -f deploy/media/Dockerfile -t nearby-media-verify .
           docker run --rm --entrypoint sh nearby-media-verify -c 'ffmpeg -version >/dev/null && ffprobe -version >/dev/null'
           docker run --rm --entrypoint node nearby-media-verify -e "const {execFileSync}=require('node:child_process'); for(const tool of ['ffmpeg','ffprobe']) console.log(execFileSync(tool,['-version'],{encoding:'utf8'}).split('\n')[0]); console.log(process.version);"
+          docker run --rm -e FFMPEG_PATH=/usr/bin/ffmpeg -e FFPROBE_PATH=/usr/bin/ffprobe --mount type=bind,source="$PWD/supabase/tests",target=/app/supabase/tests,readonly --mount type=bind,source="$PWD/scripts",target=/app/scripts,readonly nearby-media-verify node --test supabase/tests/media/*.test.mjs
           docker run -d --name nearby-media-verify -p 127.0.0.1:54328:10000 -e SUPABASE_URL=https://egipltbwzuxlfkbajwlj.supabase.co -e SUPABASE_PUBLISHABLE_KEY=sb_publishable_synthetic -e SUPABASE_SERVICE_ROLE_KEY=sb_secret_synthetic nearby-media-verify
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';

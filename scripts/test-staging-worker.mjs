@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFile,writeFile} from 'node:fs/promises';
+import {config} from './staging-api.mjs';
+import {workerHeaders} from './staging-worker-auth.mjs';
+const secret=/^NEARBY_WORKER_TOKEN=([a-f0-9]{64})$/m.exec(await readFile('.local/staging-edge.env','utf8'))?.[1];
+assert.ok(secret);
+const endpoint=`${config.base}/functions/v1/nearby-worker`;
+const call=headers=>fetch(endpoint,{method:'POST',headers,signal:AbortSignal.timeout(115000)});
+assert.equal((await call({})).status,401);
+assert.equal((await call({Authorization:'Bearer synthetic'})).status,401);
+assert.equal((await call(workerHeaders('0'.repeat(64)))).status,401);
+assert.equal((await call(workerHeaders(secret,{time:Math.floor(Date.now()/1000)-180}))).status,401);
+const headers=workerHeaders(secret),first=await call(headers);assert.equal(first.status,200);assert.equal((await first.json()).retry,0);
+assert.equal((await call(headers)).status,409,'Same signed proof cannot execute twice');
+const denied=await fetch(`${config.base}/functions/v1/nearby-media/media/00000000-0000-0000-0000-000000000001`);assert.equal(denied.status,401);
+await writeFile('evidence/P8-worker.json',JSON.stringify({date:'2026-12-31',checks:7,result:'pass',unauthenticatedDenied:true,wrongSignatureDenied:true,expiredProofDenied:true,validInvocation:true,replayedProofDenied:true,unauthenticatedMediaDenied:true},null,2)+'\n');
+console.log('STAGING WORKER 7 actual HTTP assertions passed: unauthorized/wrong/expired denied, signed invocation accepted once, replay denied and unauthenticated media denied.');

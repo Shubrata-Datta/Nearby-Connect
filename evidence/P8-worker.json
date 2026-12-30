@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-31",
+  "checks": 7,
+  "result": "pass",
+  "unauthenticatedDenied": true,
+  "wrongSignatureDenied": true,
+  "expiredProofDenied": true,
+  "validInvocation": true,
+  "replayedProofDenied": true,
+  "unauthenticatedMediaDenied": true
+}

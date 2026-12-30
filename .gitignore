@@ -17,3 +17,4 @@ artifacts/
 mobile/staging.json
 mobile/staging.*.json
 !mobile/staging.example.json
+mobile/android/.kotlin/

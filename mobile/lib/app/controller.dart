@@ -270,6 +270,7 @@ class AppController extends ChangeNotifier {
     stage = AppStage.signedOut;
     changed();
     await backend.unsubscribe();
+    await location.stop();
     await backend.signOut();
     notice =
         'Account hidden and deletion queued. Receipt: ${receipt['receipt']}';

@@ -6,7 +6,7 @@ P8 implementation and test results are in [P8 evidence](../evidence/P8.md). Loca
 
 ## Manual access needed
 
-1. Supabase Dashboard → this project → Realtime → Settings → turn **Allow public access** off. The application already requests private channels; hosted public joins must also be rejected. An integration test will verify this setting.
+1. Realtime is configured and tested: the owner saved **Realtime ON / Allow public access OFF** in this project's dashboard. Actual WebSocket tests accepted the owner's private channel and rejected public and other-account joins. Keep this setting disabled.
 2. A container host is required for the existing FFmpeg/FFprobe media service. Supabase Edge Functions cannot replace the bounded native transcoder. Render Free is an option for private staging: HTTPS, an ephemeral filesystem and idle sleep are acceptable for temporary jobs, with retry after wake-up. No service has been purchased or created there.
 3. Hosted email needs an approved SMTP sender for invitations beyond the Supabase organization team. Built-in delivery is restricted and rate limited. Never paste SMTP credentials into chat or commit them; configure the project's Auth SMTP dashboard directly.
 
@@ -67,7 +67,7 @@ The worker is deployed as `nearby-worker`; `pg_cron` calls it every minute using
 
 ## APK and two-phone checks
 
-The final artifact path, checksum and observed installation will be recorded in `evidence/P8-artifact.json`. Build the ordinary app entry, never an integration-test APK:
+The configured APK is **`artifacts/nearby-staging-release.apk`**, 55,227,478 bytes (52.7 MiB), built from source `e6c864022b54b2101e3a8c225d6f4331d1bc0976`. SHA-256: `8c13c4381f3f82b682d58b221770281b722de083bc2791c8a1dbe5e33e31c30b`. Provenance, manifest, secret scan and observed installation are recorded in [`P8-artifact.json`](../evidence/P8-artifact.json). It stays on this workstation, ignored by Git; cloning the repository does not download the APK. Android 7.0/API 24 or newer is required; ARM64, ARMv7 and x86_64 are included. Build the ordinary app entry, never an integration-test APK:
 
 ```powershell
 cd mobile
@@ -76,9 +76,11 @@ flutter build apk --release -t lib/main.dart --dart-define-from-file=staging.jso
 
 This private test build uses the existing development signing certificate and application ID. It is not a store release. Release Android transport uses HTTPS; debug-only local HTTP exceptions are not included.
 
-For immediate synthetic testing before SMTP is ready, run `node --env-file=.local/staging.env scripts/create-staging-phone-accounts.mjs` once. Open ignored `.local/staging-phone-accounts.json` in your editor for account A/B credentials. The script refuses to overwrite existing credentials. They are confirmed synthetic accounts; complete the profile/guidelines in the app, use no real private content and delete the accounts after testing.
+The APK installed on the Android 16/API 36.1 emulator. UI automation observed the denied-location gate, Android's foreground permission dialog, authenticated Invisible Home, signed-in restart, automatic token renewal retaining a draft, Friends-only text Story publication/read and sign-out/signed-out restart. The private window retained `FLAG_SECURE`; the owner's own Story permitted capture and exiting restored protection. Local Auth/media ports were closed and ADB forwarding was empty. The temporary native test account and Story were removed. The constrained emulator had system-service ANRs and clock lag; these observations do not establish phone performance, physical screenshot behavior or operation on two phones while the laptop is off.
 
-Copy the APK to each phone using your own private transfer method. Open it in Files, allow **Install unknown apps** for that source when Android requests it, install, then turn that permission back off. No USB, Docker, Flutter tooling or laptop server is needed to run the configured app. If Android reports a conflicting signature from an older development build, use a separate test device/profile or remove that old test app after preserving anything you need.
+Two confirmed synthetic phone accounts **have already been created**. Open ignored `.local/staging-phone-accounts.json` in your editor for account A/B credentials. Complete the profile/guidelines in the app, use no real private content and delete the accounts after testing. This permits immediate synthetic testing before SMTP is ready. The one-time creation command is `node --env-file=.local/staging.env scripts/create-staging-phone-accounts.mjs`; it refuses to overwrite the existing credentials, so do not rerun it for these accounts.
+
+Copy the APK to each phone using your own private transfer method. Open it in Files, allow **Install unknown apps** for that source when Android requests it, install, then turn that permission back off. Enable automatic date/time and device location, then grant foreground precise location in Nearby. No USB, Docker, Flutter tooling or laptop server is needed to run the configured app. If Android reports a conflicting signature from an older development build, use a separate test device/profile or remove that old test app after preserving anything you need.
 
 Record phone model, Android version, app hash, network and result for each row:
 

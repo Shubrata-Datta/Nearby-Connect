@@ -51,5 +51,25 @@
     "commit": "125974daa5a401998a19c5ba5dee6567d48f1e67",
     "conclusion": "success",
     "loggingReview": "A disposable-stack credential format bypassed the old redactor; wrapper now withholds raw CLI output. No staging credentials involved."
+  },
+  "ci21": {
+    "run": 52833201502,
+    "commit": "dae6fe6e7bda0cf74db0ad05329c045f82d839d9",
+    "url": "https://github.com/Shubrata-Datta/Nearby-Connect/actions/runs/52833201502",
+    "conclusion": "success",
+    "nodeHostPass": 15,
+    "nodeContainerPass": 15,
+    "nodeSkipped": 0,
+    "flutterPass": 30,
+    "pgTapPass": 15,
+    "sqlPass": 67,
+    "concurrentScenarios": 3,
+    "protectedAvatarBatch": 52,
+    "localApiPass": 35,
+    "localAuthEmail": "passed using Mailpit",
+    "localMediaStoragePass": 20,
+    "localFlutterAdapterPass": 1,
+    "rawCliOutputWithheld": true,
+    "credentialTableRowsInLog": 0
   }
 }

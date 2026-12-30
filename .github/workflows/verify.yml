@@ -36,7 +36,7 @@ jobs:
         working-directory: mobile
         run: |
           flutter pub get
-          dart format --output=none --set-exit-if-changed lib test integration_test
+          dart format --output=none --set-exit-if-changed lib test integration_test service_test
           flutter analyze
           flutter test --concurrency=2
       - name: Start disposable Supabase services with redacted output
@@ -54,6 +54,11 @@ jobs:
           npm run test:api
           node --env-file=supabase/functions/.env.local scripts/test-auth-email.mjs
           node --env-file=supabase/functions/.env.local scripts/test-media-api.mjs
+      - name: Flutter production adapter against the actual local stack
+        run: |
+          npm run seed:local
+          cd mobile
+          flutter test service_test/stack_test.dart --concurrency=1 --dart-define-from-file=../.local/flutter-service.json
       - name: Stop disposable local services
         if: always()
         run: node node_modules/supabase/dist/supabase.js stop

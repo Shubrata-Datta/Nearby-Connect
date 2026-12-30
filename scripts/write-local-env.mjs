@@ -9,4 +9,5 @@ if(!values.SUPABASE_PUBLISHABLE_KEY||!values.SUPABASE_SERVICE_ROLE_KEY||!values.
 for(const value of Object.values(values)){if(typeof value!=='string'||/[\r\n]/.test(value))throw Error('INVALID_LOCAL_STATUS');}
 await mkdir('.local',{recursive:true});
 await writeFile('supabase/functions/.env.local',Object.entries(values).map(([k,v])=>`${k}=${v}`).join('\n')+'\n',{mode:0o600});
+await writeFile('.local/flutter-service.json',JSON.stringify({SUPABASE_URL:values.SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY:values.SUPABASE_PUBLISHABLE_KEY,LIVE_SERVICE_TEST:true}),{mode:0o600});
 console.log('Ignored local service configuration created. No keys printed.');

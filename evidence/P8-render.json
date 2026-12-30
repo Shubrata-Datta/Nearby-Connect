@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-31",
+  "projectRef": "egipltbwzuxlfkbajwlj",
+  "processorOrigin": "https://nearby-connect-staging-media.onrender.com",
+  "health": {
+    "status": 200,
+    "service": "nearby-media",
+    "ready": true,
+    "initialElapsedMs": 435
+  },
+  "configuration": {
+    "script": "scripts/configure-staging-processor.mjs",
+    "result": "pass",
+    "setting": "NEARBY_PROCESSOR_URL",
+    "onlyVerifiedLinkedProject": true
+  },
+  "initialUnmodifiedHostedMediaChecks": 26,
+  "extendedHostedMediaChecks": 95,
+  "hybridMediaChecks": 90,
+  "node": {
+    "pass": 13,
+    "fail": 0,
+    "skipped": 0
+  },
+  "privacyReviewChecks": 25,
+  "flutter": {
+    "unitWidgetPass": 30,
+    "analysis": "clean",
+    "format": "31 files, zero changed",
+    "hostedAdapterPass": 1
+  },
+  "hostedAuth": "admin-generated confirmation/recovery codes, password, logout/login and deletion passed; real email not verified",
+  "hostedApiRealtimeChecks": 46,
+  "hostedWorkerHttpChecks": 7,
+  "hostedSpatial": "499/500/501 metres and actual 90-second staleness passed without shared clock changes",
+  "automatedFixturesRemaining": 0,
+  "intendedPhoneFixturesRetained": 2,
+  "fixtureObjectsCheckedMissingPerMediaRun": 15,
+  "runtimeCodeChanges": 0,
+  "migrationsChanged": 0,
+  "apkRebuildRequired": false,
+  "pending": [
+    "SMTP provider/sender configuration and actual delivery/native links",
+    "Physical two-phone/laptop-off and screenshot checks",
+    "Actual 24-hour passage and automatic aged-asset purge measurement",
+    "Maximum-size upload, cold-start and sustained-load measurements"
+  ]
+}

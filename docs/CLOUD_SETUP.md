@@ -7,12 +7,14 @@ P8 implementation and test results are in [P8 evidence](../evidence/P8.md). Loca
 ## Manual access needed
 
 1. Realtime is configured and tested: the owner saved **Realtime ON / Allow public access OFF** in this project's dashboard. Actual WebSocket tests accepted the owner's private channel and rejected public and other-account joins. Keep this setting disabled.
-2. A container host is required for the existing FFmpeg/FFprobe media service. Supabase Edge Functions cannot replace the bounded native transcoder. Render Free is an option for private staging: HTTPS, an ephemeral filesystem and idle sleep are acceptable for temporary jobs, with retry after wake-up. No service has been purchased or created there.
+2. The owner created the Render service at **https://nearby-connect-staging-media.onrender.com**. Health and **95 fully hosted media checks passed on 31 December 2026**. Supabase Edge Functions delegate native FFmpeg/FFprobe work to this service; private reads and scheduled cleanup remain on Supabase. No service was purchased by this agent.
 3. Hosted email needs an approved SMTP sender for invitations beyond the Supabase organization team. Built-in delivery is restricted and rate limited. Never paste SMTP credentials into chat or commit them; configure the project's Auth SMTP dashboard directly.
 
-The database, private Storage, Auth/RPC/Realtime, Edge media reads and scheduled cleanup/deletion are hosted. FFmpeg uploads need the Render step below. A configured APK alone does not establish working media hosting or physical screenshot behavior.
+The database, private Storage, Auth/RPC/Realtime, photo/video processing, Edge reads and scheduled cleanup/deletion are hosted. The existing APK needs no update for this connection. Physical screenshot behavior and laptop-off operation still need the two-phone walkthrough.
 
 ## Manual Render setup
+
+**Current deployment is configured and tested.** The following is a reference for rebuilding that same staging service, not a request to create another one. The guarded configuration command already succeeded with `https://nearby-connect-staging-media.onrender.com`; it changes only this project's processor secret.
 
 The repository includes `render.yaml` for a single **Free web service**. It creates no database, disk or paid background worker. You can use a Blueprint, or set these values through **New → Web Service → Public Git Repository**:
 
@@ -35,11 +37,28 @@ The repository includes `render.yaml` for a single **Free web service**. It crea
 4. From this project in PowerShell, run `node scripts/configure-staging-processor.mjs https://YOUR-SERVICE.onrender.com`. It verifies the linked staging project and health response, then sets only `NEARBY_PROCESSOR_URL` in that project's Edge secrets.
 5. With local FFmpeg/FFprobe paths set to generate tiny synthetic test inputs, run `npm.cmd run test:staging:media:hosted`. This uses the hosted processor, Edge reads, Storage and deletion worker. Only a passing run establishes hosted uploads. The existing hybrid test uses local processing and is explicitly labelled that way.
 
-The APK already points at the stable Supabase Edge media endpoint. Setting the processor URL needs no APK rebuild. An idle Free Render service sleeps after 15 minutes and can take about a minute to wake. The app preserves upload retries; retry after wake-up. Do not add keep-alive traffic to evade platform limits. Free compute may need testing with larger allowed videos. No Render service was created by this agent because the owner chose manual setup. [Render Free limits](https://render.com/docs/free), [Docker support](https://render.com/docs/docker).
+The APK already points at the stable Supabase Edge media endpoint. Setting the processor URL needs no APK rebuild. An idle Free Render service sleeps after 15 minutes and can take about a minute to wake. The app preserves upload retries; retry after wake-up. Do not add keep-alive traffic to evade platform limits. The automated run used small synthetic files; cold starts, maximum-size inputs and sustained concurrency remain unmeasured. The owner created this service manually. [Render Free limits](https://render.com/docs/free), [Docker support](https://render.com/docs/docker).
 
 ## Email setup
 
-In this staging project's **Authentication → Email / SMTP**, configure an approved sender and its SMTP credentials. Keep credentials in the dashboard. Do not change the project or buy a plan as part of these steps. Built-in Supabase email is restricted to organization team recipients and rate limited; arbitrary invited tester delivery needs custom SMTP. [Official SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp).
+**Not configured:** the owner confirmed there is no email provider yet. For a small private test, a dedicated Gmail mailbox with an available App Password is one option without buying a domain. For a larger pilot, use an SMTP provider and an already owned, verified sender/domain. Do not purchase a domain or plan for these steps.
+
+1. For the Gmail option, enable **2-Step Verification**, then create an [App Password](https://myaccount.google.com/apppasswords) named `Nearby staging SMTP`. Some organization/security configurations do not offer App Passwords; use an approved SMTP provider if unavailable. Never use your ordinary Google password. [Google account requirements](https://support.google.com/accounts/answer/185833?hl=en).
+2. Open **Nearby-Connect-Staging** (`egipltbwzuxlfkbajwlj`) → **Authentication → Email / SMTP settings** and enable custom SMTP. Enter these values directly in the dashboard:
+
+   | Setting | Private-test Gmail value |
+   | --- | --- |
+   | Sender name | `Nearby staging` |
+   | Sender email | Your dedicated Gmail address |
+   | SMTP host | `smtp.gmail.com` |
+   | Port | `587` (STARTTLS) |
+   | Username | The same full Gmail address |
+   | Password | The generated App Password |
+
+   Keep credentials out of chat, Git, `.local/staging.env`, Render and the APK. Supabase alone sends Auth email. [Google SMTP settings](https://developers.google.com/workspace/gmail/imap/imap-smtp).
+3. For a transactional provider instead, verify its permitted sender/domain, including its required DNS records, then use its SMTP host/port/username/password in the same fields. Stay within an available free plan. Disable email link tracking, which can alter one-use Auth links.
+4. Save. Review **Authentication → Rate Limits**: the default provider is team-recipient-only and currently limited to two emails/hour. Custom SMTP permits a configured email limit; start low, such as ten/hour, within your provider allowance. Preserve verified-email requirements and the existing callback. [Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [rate limits](https://supabase.com/docs/guides/auth/rate-limits).
+5. On the APK, register a fresh account using a mailbox you control; check inbox/spam, complete confirmation and sign in. Then sign out, use **Forgot password**, open/enter the new recovery link/code, change the password and sign in again. Confirm the old password fails. Record receipt times and any error codes; never share codes or full private email URLs. These actual delivery/native-link checks are still **not run**. The existing confirmed phone fixtures allow other testing first.
 
 The attempted template update was rejected by the platform's free/default-provider entitlement. The committed staging config therefore leaves hosted templates unchanged. Once custom SMTP is configured, use the confirmation/recovery HTML under `supabase/templates/` to display `{{ .Token }}`; otherwise use the provider's verification/recovery links. Hosted OTP length is eight, and the app accepts it. The callback is `com.nearby.pilot://auth`, registered in Android/iOS and allowlisted in hosted Auth. Delivery and native email-link handling still require an actual mailbox/phone check.
 
@@ -61,7 +80,16 @@ npm.cmd run test:staging:api
 npm.cmd run test:staging:flutter
 ```
 
-The staging test scripts create unique synthetic accounts, use normal user RPCs and remove their own accounts through the hosted worker. Ignored `.local/staging-test-*.json` ledgers support diagnosing an interrupted run. They do not reset schemas, alter clocks, import local fixtures or write to another project. Never pass staging credentials to native/local fixture scripts.
+The staging scripts create unique synthetic accounts, use normal user RPCs and remove their accounts through the hosted worker. Ignored `.local/staging-test-*.json` ledgers support interrupted-run diagnosis. The media expiry test additionally backdates **one newly created owned synthetic Story**, guarded by this run's account/email/asset/Story identifiers and a 15-minute creation window; exactly one row must change. It preserves the 24-hour publication interval. This tests read-time expiry denial without waiting a day. No shared clock, schema, grant, other account or existing content changes. After denial, normal owner discard and the worker verify physical removal; automatic asset aging over 24 hours is not claimed. Never pass staging credentials to native/local fixture scripts.
+
+```powershell
+$env:FFMPEG_PATH=(Resolve-Path '.tools/ffmpeg/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe').Path
+$env:FFPROBE_PATH=(Resolve-Path '.tools/ffmpeg/ffmpeg-9.1-essentials_build/bin/ffprobe.exe').Path
+npm.cmd run test:staging:media:hosted
+npm.cmd run test:staging:media:hybrid
+```
+
+Hosted mode starts no local gateway: FFmpeg on the workstation only generates/probes synthetic files. Results are written to `evidence/P8-media-hosted.json` and canonical `P8-media.json`. Hybrid mode intentionally processes locally and writes `P8-media-hybrid.json`, preserving the hosted result. A missing processor's fail-closed response remains covered by the Node unit suite.
 
 The worker is deployed as `nearby-worker`; `pg_cron` calls it every minute using a short-lived HMAC proof and single-use nonce. The signing secret stays in Vault and Edge secrets. Older pg_net queue grants cannot be revoked by `postgres`; the queue therefore contains no long-lived credential. Application roles cannot execute its private signing function. Replaying a proof is rejected. `nearby-presence-cleanup` separately clears stale points and expired text each minute. [Scheduling functions](https://supabase.com/docs/guides/functions/schedule-functions), [platform queue constraint](https://supabase.com/kb/troubleshooting/database-roles-can-read-request-headers-queued-by-pg_net-ad6357).
 
@@ -93,7 +121,7 @@ Record phone model, Android version, app hash, network and result for each row:
 | Go invisible, background, turn location off/revoke permission; no stale reappearance | Not run |
 | Request/accept chat; Unicode send, retry after network loss, restart and reconnect without duplicates | Not run |
 | Request/accept friendship separately; unfriend keeps chat and revokes Friends access | Not run |
-| Text, photo and short video Stories; Friends default, Nearby requires current visibility | Not run — media upload requires Render |
+| Text, photo and short video Stories; Friends default, Nearby requires current visibility | Not run on physical phones; hosted media integration passes |
 | Actual screenshots: stranger/pending/chat-only/friend/former friend; rapid transitions and app previews | Not run |
 | Block/report, saved media range denied; confirm restricted operator workflow | Not run |
 | Leave a Story for 24 hours; old reference and media unavailable after expiry | Not run |

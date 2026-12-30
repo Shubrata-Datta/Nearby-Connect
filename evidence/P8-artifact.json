@@ -30,10 +30,19 @@
   "native_cloud_flow": "Observed in normal release: mandatory location gate, system foreground permission, hosted login, Invisible Home, signed-in restart, automatic token rotation retaining draft, Friends-only text Story publish/read, sign-out and signed-out restart",
   "physical_two_phone": "Not run; physical phones unavailable",
   "external_dependencies": [
-    "Manual Render processor setup and fully hosted upload test",
     "SMTP delivery/native email links",
     "Physical device and laptop-off checks"
   ],
+  "hosted_processor_followup": {
+    "date": "2026-12-31",
+    "origin": "https://nearby-connect-staging-media.onrender.com",
+    "health": "HTTP 200, nearby-media ready=true",
+    "configuration": "Existing guarded script set staging NEARBY_PROCESSOR_URL",
+    "fully_hosted_media_checks": 95,
+    "evidence": "evidence/P8-media-hosted.json",
+    "apk_rebuild_required": false,
+    "native_photo_video_ui": "Not re-tested; hosted automated flow verified independently"
+  },
   "build_seconds": 315.5,
   "native_checks": {
     "date": "2026-12-31",

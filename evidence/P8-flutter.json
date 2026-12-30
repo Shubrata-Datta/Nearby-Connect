@@ -5,6 +5,6 @@
   "adapter": "production SupabaseBackend and AppController",
   "backend": "verified hosted staging",
   "location": "synthetic adapter",
-  "physicalDevice": false,
-  "sameAccountTokenRefreshPreservesScreens": true
+  "sameAccountTokenRefreshPreservesScreens": true,
+  "physicalDevice": false
 }

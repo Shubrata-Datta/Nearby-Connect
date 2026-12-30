@@ -17,7 +17,7 @@
       "schedule": "* * * * *"
     }
   ],
-  "cron_success": 31,
+  "cron_success": 225,
   "extensions": {
     "pg_cron": "1.6.4",
     "pg_net": "0.20.4",
@@ -25,7 +25,7 @@
     "supabase_vault": "0.3.2"
   },
   "fixed_definer_paths": true,
-  "http_worker_success": 13,
+  "http_worker_success": 110,
   "migration_count": 10,
   "minimal_roles": true,
   "platform_http_queue_acl": "legacy platform PUBLIC grants; queue must contain no credentials",

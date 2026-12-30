@@ -1,6 +1,6 @@
 # Nearby app | Build status
 
-**Current checkpoint** — P0–P6 implemented; P7 verification in progress. Latest checks: 23 Flutter tests, 67 native SQL checks, 3 concurrent transaction checks, 6 media/worker tests and 25 privacy/config review checks passed. A disposable full Supabase stack now starts in CI and passed 10 pgTAP checks; its integration suite is being repaired and rerun. Physical Android/iPhone capture and two-device checks remain unverified. See [P7 evidence](evidence/P7.md) for aggregate results and actual failures.
+**Current checkpoint** — P0–P6 implemented; P7 verification in progress. Latest checks: 23 Flutter tests, 67 SQL checks on both native and actual Supabase databases, 3 concurrent scenarios, 6 media/worker tests, 15 actual Supabase pgTAP checks and 25 privacy/config review checks passed. The HTTP/WebSocket/email/Storage and production Flutter-adapter suites are being repaired and rerun in disposable local CI services. Physical Android/iPhone capture and two-device checks remain unverified. See [P7 evidence](evidence/P7.md) and [acceptance results](spec/acceptance.csv) for observed coverage and failures.
 
 **Next action** — Finish Android artifact/device smoke verification and evidence handoff. Keep incomplete service/device obligations explicit. Obtain owner confirmation before any push to main.
 

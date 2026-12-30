@@ -174,6 +174,7 @@ class AppController extends ChangeNotifier {
   Future<void> refreshFix() async {
     if (!foreground || !locationState.permitsEntry) return;
     final epoch = generation;
+    _lastFix = now();
     try {
       final reading = await location.current();
       if (epoch != generation || !foreground) return;
@@ -181,9 +182,8 @@ class AppController extends ChangeNotifier {
       if (fix == null) {
         notice =
             'Location is too old or approximate. Retry outdoors for Nearby.';
-        _lastFix = now();
-        if (fix != null && visible) await uploadPresence();
       }
+      if (fix != null && visible) await uploadPresence();
     } catch (_) {
       if (epoch != generation) return;
       fix = null;

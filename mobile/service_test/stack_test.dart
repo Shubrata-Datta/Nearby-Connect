@@ -4,6 +4,8 @@ import 'package:nearby/core/backend.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import 'dart:async';
+
 import '../test/support/fakes.dart';
 
 // Explicitly run against the disposable stack. Only the location adapter is
@@ -29,7 +31,16 @@ void main() {
           'Nearby-Synthetic!2026',
         );
         await controllers[i].start();
+        // GoTrue emits its initial session asynchronously. A newer entry check
+        // may supersede start(); wait for that check's foreground fix as well.
+        final deadline = DateTime.now().add(const Duration(seconds: 15));
+        while ((controllers[i].stage == AppStage.checking ||
+                controllers[i].fix == null) &&
+            DateTime.now().isBefore(deadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
         expect(controllers[i].stage, AppStage.ready);
+        expect(controllers[i].fix, isNotNull);
         expect(controllers[i].visible, false);
         expect(controllers[i].nearbyCards, isEmpty);
       }

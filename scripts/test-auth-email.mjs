@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {setTimeout as wait} from 'node:timers/promises';
-import {auth,rpc,config} from './local-api.mjs';
-import {makeApi} from '../supabase/functions/media/gateway.mjs';
-import {runJobs} from '../supabase/functions/safety/worker.mjs';
+import {auth,rpc,config,cleanupAccounts} from './local-api.mjs';
 
 const email=`synthetic-${randomUUID()}@example.invalid`,password=randomUUID()+'aA!9',nextPassword=randomUUID()+'aA!9';
 async function code(subject){
@@ -16,7 +14,7 @@ async function code(subject){
   }
   throw Error('LOCAL_EMAIL_CODE_TIMEOUT');
 }
-let current;
+let current,complete=false;
 try{
   const registered=await auth('signup',{email,password});assert.ok(!registered.access_token);
   current=await auth('verify',{email,token:await code('Verify your Nearby pilot email'),type:'signup'});assert.ok(current.access_token);
@@ -27,8 +25,8 @@ try{
   const logout=await fetch(`${config.base}/auth/v1/logout?scope=global`,{method:'POST',headers:{apikey:config.pub,Authorization:`Bearer ${current.access_token}`}});assert.ok(logout.ok);
   assert.equal((await rpc(current.access_token,'bootstrap')).error,'AUTH_REQUIRED');
   current=await auth('token?grant_type=password',{email,password:nextPassword});assert.ok((await rpc(current.access_token,'bootstrap')).onboarded);
-  console.log('AUTH EMAIL CHECKS registration, local confirmation, recovery, password change, sign-out denial and restored sign-in passed.');
+  complete=true;
 }finally{
-  if(current?.access_token){try{await rpc(current.access_token,'request_account_deletion',{confirm:'DELETE'});}catch(_){/* Preserve the failed check; cleanup remains retryable. */}}
-  await runJobs(makeApi(config));
+  await cleanupAccounts(current?.access_token?[{id:current.user.id,token:current.access_token}]:[],{verify:complete});
 }
+console.log('AUTH EMAIL CHECKS registration, local confirmation, recovery, password change, sign-out denial, restored sign-in and account removal passed.');

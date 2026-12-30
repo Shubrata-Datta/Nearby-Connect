@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {auth,rpc,config} from './local-api.mjs';
-import {makeApi} from '../supabase/functions/media/gateway.mjs';
-import {runJobs} from '../supabase/functions/safety/worker.mjs';
+import {auth,rpc,config,cleanupAccounts} from './local-api.mjs';
 
-const accounts=[];let checks=0;
+const accounts=[];let checks=0,complete=false;
 const ok=(v)=>{assert.ok(v);checks++;};
 async function join(token,user,isPrivate=true){
   const url=new URL('/realtime/v1/websocket',config.base);url.protocol='ws:';url.searchParams.set('apikey',config.pub);url.searchParams.set('vsn','1.0.0');
@@ -81,8 +79,8 @@ try{
   await rpc(mina.token,'unfriend',{target:rafi.id});ok((await rpc(rafi.token,'open_story',{story_id:draft.id})).may_capture===false);
   const report=await rpc(rafi.token,'report_item',{kind:'story',target_id:draft.id,reason:'privacy'});ok(report.receipt);ok((await rpc(rafi.token,'list_reports')).error==='UNAVAILABLE');
   await rpc(rafi.token,'block_user',{target:mina.id});ok((await rpc(mina.token,'list_messages',{conversation_id:chat.conversation_id})).error==='UNAVAILABLE');
-  console.log(`LOCAL AUTH/API CHECKS ${checks} passed (no device or media transport claim).`);
+  complete=true;
 }finally{
-  for(const user of accounts){try{await rpc(user.token,'request_account_deletion',{confirm:'DELETE'});}catch(_){/* Worker retries any persisted deletion job. */}}
-  await runJobs(makeApi(config));
+  await cleanupAccounts(accounts,{verify:complete});
 }
+console.log(`LOCAL AUTH/API CHECKS ${checks} passed, plus actual account deletion and repeat cleanup (no device claim).`);

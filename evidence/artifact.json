@@ -1,0 +1,22 @@
+﻿{
+    "file":  "artifacts/nearby-local-debug.apk",
+    "bytes":  177124023,
+    "sha256":  "dd4a503df2a3448eafd205c08b94a42edf11850d7e552861033915a3555a08f8",
+    "source_commit":  "d83f81850cf3c893a3714af84a602824434f2542",
+    "entrypoint":  "mobile/lib/main.dart",
+    "flutter":  "3.50.4",
+    "mode":  "debug",
+    "configuration":  "Unconfigured safe setup screen; rebuild with mobile/local.json for real local services",
+    "built_at_utc":  "2026-12-30T09:35:33.7340183Z",
+    "application_id":  "com.nearby.pilot.nearby",
+    "version":  "0.1.0+1",
+    "min_sdk":  24,
+    "target_sdk":  36,
+    "abis":  [
+                 "arm64-v8a",
+                 "armeabi-v7a",
+                 "x86_64"
+             ],
+    "installation":  "ADB install succeeded on Android 16 API 36.1 emulator",
+    "startup":  "UIAutomator observed Local setup needed after recovering emulator System UI ANR and relaunching"
+}

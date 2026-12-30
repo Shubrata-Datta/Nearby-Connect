@@ -8,42 +8,42 @@
   "synthetic_accounts": 10000,
   "returned_cards": 20,
   "api_ms": [
-    74.81,
-    64.786,
-    62.298,
-    60.7,
-    61.313,
-    60.906,
-    58.651,
-    59.272,
-    62.823,
-    71.055
+    76.292,
+    58.686,
+    75.143,
+    89.65,
+    65.455,
+    61.834,
+    56.607,
+    55.642,
+    56.457,
+    56.116
   ],
-  "median_ms": 62.298,
-  "p95_ms": 74.81,
-  "query_execution_ms": 63.69,
-  "query_planning_ms": 5.186,
+  "median_ms": 61.834,
+  "p95_ms": 89.65,
+  "query_execution_ms": 63.339,
+  "query_planning_ms": 5.717,
   "spatial_index_used": true,
   "plan_nodes": [
     {
       "type": "Limit",
       "rows": 20,
-      "shared_hits": 3593
+      "shared_hits": 3651
     },
     {
       "type": "Sort",
       "rows": 20,
-      "shared_hits": 3593
+      "shared_hits": 3651
     },
     {
       "type": "Nested Loop",
       "rows": 50,
-      "shared_hits": 3593
+      "shared_hits": 3651
     },
     {
       "type": "Nested Loop",
       "rows": 51,
-      "shared_hits": 7
+      "shared_hits": 6
     },
     {
       "type": "Index Scan",
@@ -57,14 +57,14 @@
       "relation": "current_locations",
       "index": "current_locations_point_gist",
       "rows": 51,
-      "shared_hits": 4
+      "shared_hits": 3
     },
     {
       "type": "Index Only Scan",
       "relation": "profiles",
       "index": "profiles_pkey",
       "rows": 1,
-      "shared_hits": 3586
+      "shared_hits": 3645
     }
   ],
   "limitations": "Native SQL harness; no phone frame profiling, websocket, Storage network transfer or battery evidence. Synthetic rows rolled back."

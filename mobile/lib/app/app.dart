@@ -107,13 +107,16 @@ class _GateViewState extends State<_GateView> {
                         'Current location is replaced, never kept as a movement trail. Stories expire after 24 hours. '
                         'No real participants until the pilot operator has provided a working safety contact.',
                       ),
-                      SafetyAccountPanel(c),
+                      SafetyAccountPanel(
+                        c,
+                        key: ValueKey('help-account:${c.backend.userId}'),
+                      ),
                       TextButton(
                         onPressed: () => setState(() => help = false),
                         child: const Text('Close help'),
                       ),
                     ] else if (c.backend.recovering)
-                      AccountView(c)
+                      AccountView(c, key: const ValueKey('recovery-entry'))
                     else
                       switch (stage) {
                         AppStage.checking => const Center(
@@ -164,8 +167,14 @@ class _GateViewState extends State<_GateView> {
                             ),
                           ],
                         ),
-                        AppStage.signedOut => AccountView(c),
-                        AppStage.onboarding => ProfileForm(c),
+                        AppStage.signedOut => AccountView(
+                          c,
+                          key: const ValueKey('account-entry'),
+                        ),
+                        AppStage.onboarding => ProfileForm(
+                          c,
+                          key: ValueKey('onboarding:${c.backend.userId}'),
+                        ),
                         AppStage.unavailable => Column(
                           children: [
                             const Text('Account or service unavailable'),
@@ -175,7 +184,10 @@ class _GateViewState extends State<_GateView> {
                             ),
                           ],
                         ),
-                        AppStage.ready => HomeShell(c),
+                        AppStage.ready => HomeShell(
+                          c,
+                          key: ValueKey('home:${c.backend.userId}'),
+                        ),
                         AppStage.background => const SizedBox.shrink(),
                       },
                   ],

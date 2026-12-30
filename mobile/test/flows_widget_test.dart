@@ -30,6 +30,62 @@ Widget surface(Widget child) => MaterialApp(
   ),
 );
 void main() {
+  testWidgets('T07 T32 retry survives notices, blocking and account change', (
+    tester,
+  ) async {
+    final b = TestBackend(), l = TestLocation();
+    var blocked = false;
+    b.handler = (op, args) async {
+      if (op == 'bootstrap') return b.profile;
+      if (op == 'list_inbox' && args['kind'] == 'chats') {
+        return {
+          'items': [
+            {
+              'id': 'chat',
+              'profile': {'id': 'rafi', 'display_name': 'Rafi'},
+            },
+          ],
+        };
+      }
+      if (op == 'list_messages') {
+        if (blocked) throw const ApiFailure('UNAVAILABLE');
+        return {
+          'items': [],
+          'profile': {'id': 'rafi', 'display_name': 'Rafi'},
+        };
+      }
+      if (op == 'send_message') {
+        throw const ApiFailure('RATE_LIMITED', retryAfter: 42);
+      }
+      if (op == 'block_user') blocked = true;
+      return {'items': []};
+    };
+    final c = AppController(b, l);
+    await tester.pumpWidget(NearbyApp(c));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(NavigationDestination).at(3));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rafi'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Synthetic limited send');
+    await tester.tap(find.text('Send message'));
+    await tester.pumpAndSettle();
+    expect(find.text('Please wait 42 seconds and retry.'), findsOneWidget);
+    expect(find.text('Retry same message'), findsOneWidget);
+    await tester.tap(find.text('Block'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm block'));
+    await tester.pumpAndSettle();
+    expect(blocked, true);
+    expect(b.calls, contains('block_user'));
+    b.id = 'tuli';
+    b.profile = {'id': 'tuli', 'display_name': 'Tuli', 'onboarded': true};
+    await c.recheck();
+    await tester.pumpAndSettle();
+    expect(find.text('Hello, Tuli'), findsOneWidget);
+    expect(find.text('Private chat'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets(
     'T21 duplicate taps and Unicode handle retry keep the same message ID',
     (tester) async {

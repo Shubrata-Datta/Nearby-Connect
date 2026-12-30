@@ -64,7 +64,7 @@ create function private.active(u uuid) returns boolean language sql stable set s
   select exists(select 1 from private.accounts a join private.profiles p on p.id=a.id
     where a.id=u and a.status='active' and a.terms_version='pilot-1' and a.adult_at is not null)
 $$;
-create function private.visible(u uuid) returns boolean language sql stable set search_path='' as $$
+create function private.visible(u uuid) returns boolean language sql stable security definer set search_path='' as $$
   select private.active(u) and exists(select 1 from private.visibility v join private.current_locations l
     on l.user_id=v.user_id and l.session_id=v.id join auth.sessions s on s.id=v.auth_session_id and s.user_id=u
     where v.user_id=u and not v.cancelled and v.foreground and now()<v.until_at
@@ -105,7 +105,7 @@ begin
     select * into v from private.visibility where user_id=u;
     if op='visibility_state' then
       perform private.only_keys(a,'{}');
-      if v.id is null or v.cancelled or v.until_at<=now() or v.auth_session_id<>(auth.jwt()->>'session_id')::uuid then return '{}'; end if;
+      if v.id is null or v.cancelled or v.until_at<=now() or v.auth_session_id<>private.session_id() then return '{}'; end if;
     elsif op='start_visibility' then
       perform private.only_keys(a,array['minutes','request_id']);
       n:=(a->>'minutes')::integer; sid:=(a->>'request_id')::uuid;
@@ -115,14 +115,14 @@ begin
       else
         perform private.consume(u,'visibility',10,3600);
         delete from private.current_locations where user_id=u;
-        insert into private.visibility(user_id,id,auth_session_id,until_at) values(u,sid,(auth.jwt()->>'session_id')::uuid,now()+make_interval(mins=>n))
+        insert into private.visibility(user_id,id,auth_session_id,until_at) values(u,sid,private.session_id(),now()+make_interval(mins=>n))
           on conflict(user_id) do update set id=excluded.id,auth_session_id=excluded.auth_session_id,until_at=excluded.until_at,cancelled=false,foreground=false,sequence=0 returning * into v;
         insert into private.visibility_intents values(u,sid,v.until_at);
       end if;
     else
       perform private.only_keys(a,case when op='update_presence' then array['session_id','sequence','latitude','longitude','accuracy','fix_at'] else array['session_id','sequence'] end);
       seq:=(a->>'sequence')::bigint;
-      if v.id is null or v.id is distinct from (a->>'session_id')::uuid or v.auth_session_id<>(auth.jwt()->>'session_id')::uuid then raise exception 'PRESENCE_EXPIRED'; end if;
+      if v.id is null or v.id is distinct from (a->>'session_id')::uuid or v.auth_session_id<>private.session_id() then raise exception 'PRESENCE_EXPIRED'; end if;
       if seq is null or seq<=v.sequence then raise exception 'PRESENCE_EXPIRED'; end if;
       if op='end_visibility' then
         update private.visibility set cancelled=true,foreground=false,sequence=seq where user_id=u;

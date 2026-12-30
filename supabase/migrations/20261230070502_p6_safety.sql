@@ -37,16 +37,28 @@ do $$ declare t text; begin
 end $$;
 grant select on private.staff to nearby_api;
 grant select,insert,update,delete on private.reports,private.moderation_actions,private.deletion_jobs to nearby_api;
-grant delete on auth.sessions to nearby_api;
 grant select,update on private.deletion_jobs to nearby_worker;
 grant delete on private.reports to nearby_worker;
 create policy worker_jobs on private.deletion_jobs to nearby_worker using(true) with check(true);
 create policy worker_reports on private.reports to nearby_worker using(true) with check(true);
-grant select(id) on auth.users to nearby_worker;
 
 create function private.is_staff(u uuid) returns boolean language sql stable set search_path='' as $$
   select private.active(u) and exists(select 1 from private.staff where user_id=u)
 $$;
+create function private.recent_session() returns boolean language sql stable security definer set search_path='' as $$
+  select exists(select 1 from auth.sessions where id=private.session_id() and user_id=auth.uid() and created_at>now()-interval '5 minutes')
+$$;
+create function private.revoke_sessions(target uuid) returns void language plpgsql security definer set search_path='' as $$
+begin
+  if auth.uid() is null or (target is distinct from auth.uid() and not private.is_staff(auth.uid())) then raise exception 'UNAVAILABLE'; end if;
+  delete from auth.sessions where user_id=target;
+end $$;
+create function private.auth_user_exists(target uuid) returns boolean language sql stable security definer set search_path='' as $$
+  select exists(select 1 from auth.users where id=target)
+$$;
+revoke all on function private.recent_session(),private.revoke_sessions(uuid),private.auth_user_exists(uuid) from public,anon,authenticated;
+grant execute on function private.recent_session(),private.revoke_sessions(uuid) to nearby_api;
+grant execute on function private.auth_user_exists(uuid) to nearby_worker;
 create function private.invalidate_account(u uuid) returns void language plpgsql set search_path='' as $$
 declare other uuid;
 begin
@@ -79,7 +91,7 @@ begin
   if op='request_account_deletion' then
     perform private.only_keys(a,array['confirm']);
     if a->>'confirm' is distinct from 'DELETE' then raise exception 'INVALID_INPUT'; end if;
-    if not exists(select 1 from auth.sessions where id=(auth.jwt()->>'session_id')::uuid and user_id=u and created_at>now()-interval '5 minutes') then raise exception 'RECENT_AUTH_REQUIRED'; end if;
+    if not private.recent_session() then raise exception 'RECENT_AUTH_REQUIRED'; end if;
     perform 1 from private.accounts where id=u for update;
     update private.accounts set status='deleting' where id=u;
     perform private.invalidate_account(u);
@@ -92,7 +104,7 @@ begin
     delete from private.reports where reporter=u;
     update private.reports set content=null,comment='' where target_user=u;
     insert into private.deletion_jobs(user_id) values(u) on conflict(user_id) do update set user_id=excluded.user_id returning id into rid;
-    delete from auth.sessions where user_id=u;
+    perform private.revoke_sessions(u);
     return jsonb_build_object('receipt',rid);
   elsif op='report_item' then
     perform private.only_keys(a,array['kind','target_id','reason','comment']); kind:=a->>'kind';rid:=(a->>'target_id')::uuid;
@@ -135,7 +147,7 @@ begin
     if r.target_user=u or private.is_staff(r.target_user) then raise exception 'UNAVAILABLE'; end if;
     update private.accounts set status='suspended' where id=r.target_user;
     perform private.invalidate_account(r.target_user);
-    delete from auth.sessions where user_id=r.target_user;
+    perform private.revoke_sessions(r.target_user);
   end if;
   update private.reports set state=case when action='review' then 'reviewing' else 'resolved' end where id=r.id;
   insert into private.moderation_actions(staff_id,report_id,action) values(u,r.id,action);
@@ -154,7 +166,7 @@ begin
   elsif op='finish_deletion' then
     select * into j from private.deletion_jobs where id=(a->>'job_id')::uuid for update;
     if j.id is null or j.state='complete' then return '{}'; end if;
-    if exists(select 1 from auth.users where id=j.user_id) then raise exception 'UNAVAILABLE'; end if;
+    if private.auth_user_exists(j.user_id) then raise exception 'UNAVAILABLE'; end if;
     update private.deletion_jobs set state='complete',completed_at=now(),user_id=null where id=j.id;
     return '{}';
   end if;

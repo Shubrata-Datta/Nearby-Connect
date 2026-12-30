@@ -33,7 +33,7 @@ async function setup() {
   for(let i=0;i<users.length;i++) {
     await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[users[i],`synthetic-${i}@example.invalid`]);
     await db.query('insert into auth.sessions(id,user_id,created_at) values($1,$2,now())',[sessions[i],users[i]]);
-    assert.equal((await as(i,'save_profile',{display_name:['Ã Â¦Â®Ã Â¦Â¿Ã Â¦Â¨Ã Â¦Â¾','Rafi','Tuli'][i],terms:'pilot-1',adult:true})).onboarded,true);
+    assert.equal((await as(i,'save_profile',{display_name:['মিনা','Rafi','Tuli'][i],terms:'pilot-1',adult:true})).onboarded,true);
   }
 }
 let count=0;
@@ -97,7 +97,7 @@ await check('T16 decline cooldown and expired acceptance',async()=>{
 await check('T17 T18 accepted chat persists, sends deduplicate and third account denied',async()=>{
   const cid=await chat();
   await db.query('delete from private.current_locations');
-  const args={conversation_id:cid,client_id:randomUUID(),body:'Ã Â¦Â¹Ã Â§ÂÃ Â¦Â¯Ã Â¦Â¾Ã Â¦Â²Ã Â§â€¹ @fictional https://example.invalid'};
+  const args={conversation_id:cid,client_id:randomUUID(),body:'হ্যালো @fictional https://example.invalid'};
   const first=await as(0,'send_message',args),retry=await as(0,'send_message',args);
   assert.equal(first.id,retry.id);assert.equal((await as(1,'list_messages',{conversation_id:cid})).items.length,1);
   assert.equal((await as(2,'list_messages',{conversation_id:cid})).error,'UNAVAILABLE');

@@ -109,7 +109,7 @@ do $$ begin create role nearby_worker nologin noinherit; exception when duplicat
 alter role nearby_worker nologin noinherit nobypassrls;
 grant nearby_worker to postgres;
 grant create on schema private to nearby_worker;
-grant usage on schema private,public,auth to nearby_worker;
+grant usage on schema private,public to nearby_worker;
 grant select,update,delete on private.media_assets to nearby_worker;
 grant select,update on private.stories to nearby_worker;
 grant select on private.accounts,private.profiles to nearby_worker;

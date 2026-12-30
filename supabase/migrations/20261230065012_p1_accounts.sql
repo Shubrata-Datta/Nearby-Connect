@@ -5,9 +5,7 @@ do $$ begin create role nearby_api nologin noinherit; exception when duplicate_o
 alter role nearby_api nologin noinherit nobypassrls;
 grant nearby_api to postgres;
 grant create on schema private to nearby_api;
-grant usage on schema private, public, auth, extensions to nearby_api;
-grant select (id, email_confirmed_at) on auth.users to nearby_api;
-grant select (id, user_id, created_at, not_after) on auth.sessions to nearby_api;
+grant usage on schema private, public, extensions to nearby_api;
 
 revoke all on schema private from public, anon, authenticated;
 -- Only the dispatcher is executable by the client; private is never an API schema.
@@ -46,7 +44,7 @@ create trigger nearby_new_account after insert on auth.users for each row execut
 insert into private.accounts(id) select id from auth.users on conflict do nothing;
 
 create function private.actor(onboarded boolean default true) returns uuid
-language plpgsql stable set search_path = '' as $$
+language plpgsql stable security definer set search_path = '' as $$
 declare u uuid := auth.uid(); sid uuid;
 begin
   if u is null then raise exception 'AUTH_REQUIRED'; end if;
@@ -64,6 +62,12 @@ begin
   end if;
   return u;
 end $$;
+
+-- Only trusted request claims, without granting service-owned Auth schema access
+-- to the application role. The actor above checks the actual live session.
+create function private.session_id() returns uuid language sql stable set search_path='' as $$
+  select (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'session_id')::uuid
+$$;
 
 create function private.only_keys(a jsonb, allowed text[]) returns void language plpgsql immutable set search_path = '' as $$
 begin

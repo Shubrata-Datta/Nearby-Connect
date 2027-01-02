@@ -1,0 +1,57 @@
+{
+  "date": "2027-01-02",
+  "source_commit": "2cf3cf7526b87db9131bac9ddb7e84676df22c60",
+  "apk": "artifacts/nearby-staging-v2.apk",
+  "device": "Android 16/API 36.1 x86_64 emulator, 480x800, SwiftShader, Skia launch override",
+  "normalRelease": true,
+  "syntheticAccount": true,
+  "observed": {
+    "mandatoryLocationGate": true,
+    "systemWhileUsingPermission": true,
+    "preciseAndCoarseGranted": true,
+    "hostedLogin": true,
+    "invisibleHome": true,
+    "textStoryPublishedWithExactBody": true,
+    "photoGalleryReturnedToCreate": true,
+    "nearbyAudienceRetainedAcrossPickerAndHome": true,
+    "photoPreviewVisible": true,
+    "videoGalleryReturnedToCreate": true,
+    "friendsAudienceRetained": true,
+    "noAutomaticPhotoOrVideoPost": true,
+    "oneEachTextPhotoVideoPublished": true,
+    "hostedMediaReadSecurityChecks": 25,
+    "profileGalleryReturnedToEdit": true,
+    "profilePhotoSaved": true,
+    "profilePhotoDidNotCreateExtraStory": true,
+    "ownedPhotoRenderedAndCaptured": true,
+    "ownedVideoInitializedAndRendered": true,
+    "videoPlayControlActivated": true,
+    "ownerVideoDeletedThroughUi": true,
+    "storiesAfterOwnerDeletion": 2,
+    "profileLogoutCancelPreservedSession": true,
+    "settingsLogoutConfirmed": true,
+    "loginAfterLogout": true,
+    "backAndForcedRestartStayedSignedOut": true
+  },
+  "processRecreation": {
+    "unitLostDataRecovery": "Passed: matching account/session, expired and mismatched intent cases",
+    "nativeAttempt": "am kill retained PID; temporary always_finish_activities attempt retained the same observed activity window/PID",
+    "actualOsProcessDeath": "Not verified",
+    "temporarySettingRestored": true
+  },
+  "serviceAvailability": "Render health returned HTTP 502 during native setup, then HTTP 200/ready; photo/video/avatar processing completed without deployment or configuration change. Cause unconfirmed.",
+  "limits": [
+    "No physical Android/iOS phones",
+    "No laptop-off physical test",
+    "No real SMTP delivery/native email-link test",
+    "No actual 24-hour wait or maximum-size/cold-start/performance measurement"
+  ],
+  "captures": [
+    "evidence/P9/11-native-owner-photo.png",
+    "evidence/P9/12-native-owner-video.png"
+  ],
+  "temporaryAccountCleanup": "Passed: Auth/profile/Story/location/media rows absent in exact-ID read-only audit; normal worker used",
+  "adbForwardingAfterTests": "No forward or reverse mappings after removing the owned visual-test mapping",
+  "apk_sha256_at_test": "3d739554aee6c062dc17ed876b5ac3efab392c409a85820cb5c6593af9c0df1e",
+  "provenance": "Full native walkthrough used runtime 2cf3cf7 before the bounded-retry follow-up; final rebuilt artifact identity and smoke installation are recorded separately in P9-artifact.json."
+}

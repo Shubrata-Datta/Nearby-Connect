@@ -1,5 +1,5 @@
 {
-  "date": "2027-01-02",
+  "date": "2027-01-03",
   "checks": 95,
   "results": [
     "Hosted processor health verified",
@@ -107,5 +107,5 @@
   "storyExpiry": "passed with one fresh owned synthetic Story backdated under strict account/run/asset guards; no shared clock/schema changes; actual 24-hour wait not run",
   "accountAndObjectRemoval": "passed",
   "rawAndOutputObjectsChecked": 15,
-  "phase": "P9 regression"
+  "phase": "P9 final hosted regression"
 }

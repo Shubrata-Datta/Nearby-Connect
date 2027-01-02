@@ -1,0 +1,78 @@
+{
+  "date": "2027-01-02",
+  "source_commit": "2cf3cf7526b87db9131bac9ddb7e84676df22c60",
+  "device": "Medium_Phone_API_36.1 / Android 16",
+  "rendering": "SwiftShader emulator, Skia launch override",
+  "scenario": "One native integration scenario, ten screenshots",
+  "result": "pass",
+  "reviewedAllTen": true,
+  "backend": "Synthetic test-only adapter; not a hosted feature test",
+  "testFixturesAbsentFromNormalRelease": true,
+  "improvementsAfterReview": [
+    "Share Story and Profile logout moved above fold; new 480x800 regression passed",
+    "Wait for authorized Story text before capture",
+    "Native keyboard dismissal and additional raster frames"
+  ],
+  "screens": [
+    {
+      "file": "evidence/P9/01-login.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "a3fe96314538fa3707e878632784f390176668d34179f9ea3b1074db1dcf51ec"
+    },
+    {
+      "file": "evidence/P9/02-registration.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "7039d4961241af439aac44c2903477f76c986876dc02cadb859881fb24dad756"
+    },
+    {
+      "file": "evidence/P9/03-home.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "a52d318d1bd7f6be96ef06310fc21e2cdddba8bee36a74486ec42e6e007fb459"
+    },
+    {
+      "file": "evidence/P9/04-nearby.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "a24f7cfd48df36572104dbfb67c7cac474a6446e7eea60193b820a8f2057e524"
+    },
+    {
+      "file": "evidence/P9/05-create.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "c1bbcae5aba4b7f1d26fdefd0ded588d61a75538ab1a3583a81fb0e446789b12"
+    },
+    {
+      "file": "evidence/P9/06-story-viewer.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "99c013d9018a0e1a16e474da4aaa78e3cc88d8bc72c78f94549c338e02cc4f1a"
+    },
+    {
+      "file": "evidence/P9/07-messages.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "bc16878b8d62a66f600da14080f1a7bd22e9259fcfd194408efb26660b35a94b"
+    },
+    {
+      "file": "evidence/P9/08-conversation.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "7dcf227371f94feca57142b57e20ca25d1e519a62e3162e608e24e2dff056341"
+    },
+    {
+      "file": "evidence/P9/09-profile.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "86535903decfea8382ad4fde48374867852c3bcebd3bcb37df17d03955d23a85"
+    },
+    {
+      "file": "evidence/P9/10-settings.png",
+      "width": 480,
+      "height": 800,
+      "sha256": "0c6953b5bd8c77fdbcf2cc3460de9f13560110a11892eaf8c133602d010719a5"
+    }
+  ]
+}

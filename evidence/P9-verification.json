@@ -1,0 +1,66 @@
+{
+  "date": "2027-01-03",
+  "source_commit": "6e3043307ccf9237527cee09342ae3203ab6f145",
+  "format": {
+    "command": "dart format --output=none --set-exit-if-changed lib test integration_test service_test test_driver",
+    "files": 45,
+    "changed": 0
+  },
+  "analysis": {
+    "command": "flutter analyze --no-pub",
+    "result": "No issues found"
+  },
+  "flutter": {
+    "command": "flutter test --concurrency=1 --no-pub",
+    "passed": 75,
+    "failed": 0,
+    "skipped": 0
+  },
+  "retryTests": {
+    "passed": 22,
+    "perAttemptTimeoutSeconds": 90,
+    "maximumAttempts": 3,
+    "backoffSeconds": [
+      5,
+      10
+    ],
+    "checks": [
+      "bounded header/body stalls and connection cleanup",
+      "502/503/504 and network retry classification",
+      "auth/access/validation/rate-limit errors do not retry",
+      "stable asset/client IDs and one publication",
+      "ready state after lost response",
+      "account/background guard before resend",
+      "draft retained after exhaustion"
+    ],
+    "realForcedRenderColdStart": "Not measured; faults injected in hermetic tests"
+  },
+  "node": {
+    "command": "npm.cmd test",
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0,
+    "ffmpeg": "real installed FFmpeg/FFprobe"
+  },
+  "privacy": {
+    "command": "npm.cmd run audit:privacy",
+    "checks": 31
+  },
+  "renderHealth": {
+    "url": "https://nearby-connect-staging-media.onrender.com/healthz",
+    "status": 200,
+    "ready": true,
+    "elapsedMs": 12876,
+    "configurationChanged": false
+  },
+  "hostedMedia": {
+    "checks": 95,
+    "evidence": "P9-media-hosted.json"
+  },
+  "productionFlutterMedia": {
+    "tests": 1,
+    "evidence": "P9-flutter-media.json"
+  },
+  "databaseMigrationsChanged": false,
+  "mainModified": false
+}

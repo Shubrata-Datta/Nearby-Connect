@@ -1,0 +1,16 @@
+{
+  "date": "2027-01-03",
+  "tests": 1,
+  "result": "pass",
+  "adapter": "production Drafts, SupabaseBackend and bounded HTTP uploader",
+  "backend": "verified hosted staging; Render FFmpeg processing, Supabase Edge and private Storage",
+  "observed": [
+    "photo and video upload/publication",
+    "canonical JPEG and MP4 download",
+    "anonymous 401 and unrelated account 403",
+    "32-byte authorized ranges",
+    "ready upload retry idempotence",
+    "exactly two Friends Stories"
+  ],
+  "fixtures": "isolated synthetic accounts and generated media; removed through normal worker"
+}

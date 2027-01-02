@@ -1,0 +1,49 @@
+{
+  "date": "2027-01-03",
+  "file": "artifacts/nearby-staging-v2.apk",
+  "bytes": 56755386,
+  "sha256": "58f308d2acdc7e839d1eee441c49abad7b72a3d790d72195da74eb7eb58022eb",
+  "source_commit": "6e3043307ccf9237527cee09342ae3203ab6f145",
+  "entrypoint": "mobile/lib/main.dart",
+  "mode": "release",
+  "version": "0.2.0+2",
+  "application_id": "com.nearby.pilot.nearby",
+  "min_sdk": 24,
+  "target_sdk": 36,
+  "abis": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86_64"
+  ],
+  "flutter": "3.50.4",
+  "dart": "3.14.4",
+  "project_ref": "egipltbwzuxlfkbajwlj",
+  "built_at_utc": "2027-01-02T18:51:46.1174910Z",
+  "signing": "Existing Android development certificate; private staging testing",
+  "signing_certificate_sha256": "04687ebcb69f2b0b61b2021c5d4bbf6a4aa3899fb67ee958f070386a5a56b363",
+  "same_certificate_as_previous_apk": true,
+  "previous_apk_sha256": "8c13c4381f3f82b682d58b221770281b722de083bc2791c8a1dbe5e33e31c30b",
+  "previous_apk_preserved": true,
+  "archive_checks": {
+    "entries": 383,
+    "exact_server_and_worker_credentials_absent": true,
+    "public_staging_configuration_in_all_abis": true,
+    "visual_test_fixtures_absent": true,
+    "debug_http_configuration_absent": true
+  },
+  "installation": "Success: adb install -r on Android 16/API 36.1 x86_64; final configured normal release",
+  "native_gallery": "Full native walkthrough passed on prior P9 runtime 2cf3cf7 (SHA 3d739554...); gallery code unchanged in bounded-retry follow-up. Final 6e30433 build installed and login smoke checked; hosted production uploader independently tested.",
+  "physical_devices": "Not run",
+  "final_smoke": {
+    "signed_out_login": true,
+    "email_and_password_fields": true,
+    "password_obscured": true,
+    "application_process_running": true,
+    "adb_forward_and_reverse_mappings": 0,
+    "emulator_issue": "Cold-boot System UI ANR dismissed with Wait before responsive login; no app ANR observed"
+  },
+  "native_checks": "evidence/P9-native.json",
+  "hosted_uploader": "evidence/P9-flutter-media.json",
+  "build_seconds": 152.3488413,
+  "code_ci": "https://github.com/Shubrata-Datta/Nearby-Connect/actions/runs/53341854866"
+}

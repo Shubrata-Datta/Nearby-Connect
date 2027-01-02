@@ -1,0 +1,16 @@
+{
+  "date": "2027-01-03",
+  "scope": "Read-only exact native account ID and automated synthetic-account prefixes; no deletion SQL",
+  "automated_fixtures_remaining": 0,
+  "native_auth_remaining": 0,
+  "native_locations_remaining": 0,
+  "native_media_remaining": 0,
+  "native_profiles_remaining": 0,
+  "native_stories_remaining": 0,
+  "retained_phone_fixtures": 1,
+  "saved_phone_records": 2,
+  "phone_record_1_exists": false,
+  "phone_record_2_exists": true,
+  "phone_credentials_file_preserved": true,
+  "notes": "One saved phone fixture is absent; no account/file was recreated or overwritten. Newly generated P9 fixtures were removed through normal deletion worker."
+}

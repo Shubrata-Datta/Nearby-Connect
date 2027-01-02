@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:http/http.dart' as http;
@@ -20,6 +21,7 @@ class ApiFailure implements Exception {
     'ACCOUNT_UNAVAILABLE' =>
       'Your account is unavailable. Open Help or sign out.',
     'AUTH_REQUIRED' => 'Please sign in again.',
+    'APP_PAUSED' => 'Return to Nearby and retry sharing this draft.',
     'ONBOARDING_REQUIRED' =>
       'Complete your profile and agree to the guidelines.',
     'INVALID_INPUT' => 'Check the information and try again.',
@@ -27,6 +29,15 @@ class ApiFailure implements Exception {
     'COOLDOWN' => 'You can send another request after 24 hours.',
     'UNAVAILABLE' => 'This item is no longer available.',
     'MEDIA_NOT_READY' => 'Media is still processing. Please retry shortly.',
+    'FILE_TOO_LARGE' => 'Choose a photo up to 8 MB or a video up to 25 MB.',
+    'UNSUPPORTED_MEDIA' =>
+      'Choose a JPG, PNG or WebP photo, or an MP4 or MOV video.',
+    'PICKER_FAILED' =>
+      'The gallery could not return your file. Please choose it again.',
+    'INVALID_CREDENTIALS' => 'The email or password is incorrect.',
+    'EMAIL_UNCONFIRMED' => 'Verify your email before signing in.',
+    'AUTH_FAILED' =>
+      'Could not complete sign-in. Check your details and connection.',
     _ => 'Unable to connect. Check your connection and retry.',
   };
   @override
@@ -45,6 +56,7 @@ abstract class Backend {
     void Function(double) progress,
   ) async => throw const ApiFailure('MEDIA_UNAVAILABLE');
   String? get userId;
+  String? get sessionIdentity => userId;
   Stream<void> get authChanges;
   bool get tokenRefreshOnly => false;
   bool get recovering;
@@ -128,6 +140,22 @@ class SupabaseBackend implements Backend {
   @override
   String? get userId => client.auth.currentUser?.id;
   @override
+  String? get sessionIdentity {
+    try {
+      final token = client.auth.currentSession?.accessToken;
+      if (token == null) return null;
+      return (jsonDecode(
+            utf8.decode(
+              base64Url.decode(base64Url.normalize(token.split('.')[1])),
+            ),
+          ) as Map)['session_id']
+          as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
   bool get recovering => _recovering;
   @override
   bool get tokenRefreshOnly => _tokenRefreshOnly;
@@ -164,10 +192,18 @@ class SupabaseBackend implements Backend {
 
   @override
   Future<void> signIn(String email, String password) async {
-    await client.auth.signInWithPassword(
-      email: email.trim(),
-      password: password,
-    );
+    try {
+      await client.auth.signInWithPassword(
+        email: email.trim(),
+        password: password,
+      );
+    } on AuthException catch (e) {
+      throw ApiFailure(
+        e.code == 'email_not_confirmed'
+            ? 'EMAIL_UNCONFIRMED'
+            : 'INVALID_CREDENTIALS',
+      );
+    }
   }
 
   @override
@@ -210,7 +246,11 @@ class SupabaseBackend implements Backend {
   @override
   Future<void> signOut() async {
     _recovering = false;
-    await client.auth.signOut();
+    try {
+      await client.auth.signOut();
+    } finally {
+      await client.auth.signOut(scope: SignOutScope.local);
+    }
   }
 
   @override

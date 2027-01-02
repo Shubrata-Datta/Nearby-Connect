@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/controller.dart';
 import 'backend.dart';
+import 'design.dart';
 
 class ApiPanel extends StatefulWidget {
   const ApiPanel({
@@ -10,11 +11,13 @@ class ApiPanel extends StatefulWidget {
     required this.operation,
     this.args = const {},
     required this.builder,
+    this.fill = false,
   });
   final AppController c;
   final String operation;
   final Json args;
   final Widget Function(Json) builder;
+  final bool fill;
   @override
   State<ApiPanel> createState() => _ApiPanelState();
 }
@@ -67,10 +70,7 @@ class _ApiPanelState extends State<ApiPanel> {
     future: future,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) {
-        return const Padding(
-          padding: EdgeInsets.all(16),
-          child: LinearProgressIndicator(semanticsLabel: 'Loading'),
-        );
+        return const SocialSkeleton();
       }
       if (snapshot.hasError) {
         return Column(
@@ -105,7 +105,10 @@ class _ApiPanelState extends State<ApiPanel> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          widget.builder(data),
+          if (widget.fill)
+            Expanded(child: widget.builder(data))
+          else
+            widget.builder(data),
           if (snapshot.data?['next_cursor'] != null ||
               snapshot.data?['before'] != null)
             TextButton(

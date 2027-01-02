@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/controller.dart';
+import '../../core/design.dart';
 
 class AccountView extends StatefulWidget {
   const AccountView(this.controller, {super.key});
@@ -13,7 +14,8 @@ class _AccountViewState extends State<AccountView> {
   final email = TextEditingController(),
       password = TextEditingController(),
       code = TextEditingController();
-  bool recovery = false;
+  String mode = 'login';
+  bool show = false;
   @override
   void dispose() {
     email.dispose();
@@ -22,98 +24,206 @@ class _AccountViewState extends State<AccountView> {
     super.dispose();
   }
 
+  Future<void> submit() => widget.controller.run(() async {
+    final c = widget.controller;
+    if (c.backend.recovering) {
+      if (password.text.length < 12) {
+        c.notice = 'Choose a password with at least 12 characters.';
+        return;
+      }
+      await c.backend.password(password.text);
+      await c.recheck();
+      return;
+    }
+    if (!email.text.trim().contains('@')) {
+      c.notice = 'Enter a valid email address.';
+      return;
+    }
+    if (mode == 'login') {
+      await c.signIn(email.text, password.text);
+    } else if (mode == 'register') {
+      if (password.text.length < 12) {
+        c.notice = 'Choose a password with at least 12 characters.';
+        return;
+      }
+      await c.backend.register(email.text, password.text);
+      if (mounted) setState(() => mode = 'verify');
+      c.notice = 'Check your inbox for a verification link or code.';
+    } else if (mode == 'recover') {
+      await c.backend.recover(email.text);
+      if (mounted) setState(() => mode = 'verifyRecovery');
+      c.notice = 'If this account is eligible, recovery instructions will arrive by email.';
+    } else {
+      await c.backend.verify(
+        email.text,
+        code.text,
+        recovery: mode == 'verifyRecovery',
+      );
+      await c.recheck();
+    }
+  });
   @override
   Widget build(BuildContext context) {
-    final c = widget.controller;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          c.backend.recovering
-              ? 'Choose a new password'
-              : 'Your nearby community',
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const Text(
-          'An invited adult pilot. You start invisible. Verify your email before joining.',
-        ),
-        TextField(
-          controller: email,
-          decoration: const InputDecoration(labelText: 'Email'),
-          keyboardType: TextInputType.emailAddress,
-          autocorrect: false,
-        ),
-        TextField(
-          controller: password,
-          decoration: const InputDecoration(
-            labelText: 'Password (at least 12 characters)',
-          ),
-          obscureText: true,
-        ),
-        const SizedBox(height: 16),
-        if (c.backend.recovering)
-          FilledButton(
-            onPressed: c.busy
-                ? null
-                : () => c.run(() async {
-                    await c.backend.password(password.text);
-                    await c.recheck();
-                  }),
-            child: const Text('Save new password'),
-          )
-        else ...[
-          FilledButton(
-            onPressed: c.busy
-                ? null
-                : () => c.run(() async {
-                    await c.backend.signIn(email.text, password.text);
-                    await c.recheck();
-                  }),
-            child: const Text('Sign in'),
-          ),
-          OutlinedButton(
-            onPressed: c.busy
-                ? null
-                : () => c.run(() async {
-                    await c.backend.register(email.text, password.text);
-                    c.notice = 'Check your email inbox. Open the verification link, or enter the supplied code below.';
-                  }),
-            child: const Text('Create account'),
-          ),
-          TextButton(
-            onPressed: c.busy
-                ? null
-                : () => c.run(() async {
-                    await c.backend.recover(email.text);
-                    setState(() => recovery = true);
-                    c.notice = 'If an account is eligible, recovery instructions will arrive in its email inbox.';
-                  }),
-            child: const Text('Recover account'),
-          ),
-          TextField(
-            controller: code,
-            decoration: InputDecoration(
-              labelText: recovery
-                  ? 'Recovery email code'
-                  : 'Verification email code',
+    final c = widget.controller, reset = c.backend.recovering;
+    final verify = mode == 'verify' || mode == 'verifyRecovery';
+    final title = reset
+        ? 'A fresh start.'
+        : switch (mode) {
+            'register' => 'Find your people.',
+            'recover' => 'Let’s get you back.',
+            'verify' || 'verifyRecovery' => 'Check your inbox.',
+            _ => 'Welcome back.',
+          };
+    return AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 26),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                gradient: NearbyDesign.story,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: const Icon(
+                Icons.waving_hand_outlined,
+                color: Colors.white,
+                size: 32,
+              ),
             ),
-            keyboardType: TextInputType.number,
           ),
-          TextButton(
-            onPressed: c.busy
-                ? null
-                : () => c.run(() async {
-                    await c.backend.verify(
-                      email.text,
-                      code.text,
-                      recovery: recovery,
-                    );
-                    await c.recheck();
-                  }),
-            child: const Text('Verify email code'),
+          const SizedBox(height: 28),
+          Text(title, style: Theme.of(context).textTheme.headlineLarge),
+          const SizedBox(height: 9),
+          Text(
+            reset
+                ? 'Choose a new password to secure your account.'
+                : verify
+                ? 'Open the link in your email, or enter the code below.'
+                : mode == 'register'
+                ? 'Real connections start nearby. You’re always in control.'
+                : mode == 'recover'
+                ? 'We’ll send recovery instructions to your email.'
+                : 'A familiar face. A new conversation. Your nearby community.',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 30),
+          if (!reset)
+            TextField(
+              controller: email,
+              autofillHints: const [AutofillHints.email],
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autocorrect: false,
+              decoration: const InputDecoration(
+                labelText: 'Email',
+                prefixIcon: Icon(Icons.alternate_email_rounded),
+              ),
+            ),
+          if (reset || mode == 'login' || mode == 'register') ...[
+            const SizedBox(height: 14),
+            TextField(
+              controller: password,
+              obscureText: !show,
+              autofillHints: [
+                mode == 'register' || reset
+                    ? AutofillHints.newPassword
+                    : AutofillHints.password,
+              ],
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => c.busy ? null : submit(),
+              decoration: InputDecoration(
+                labelText: reset ? 'New password' : 'Password',
+                helperText: mode == 'register' || reset
+                    ? 'At least 12 characters'
+                    : null,
+                prefixIcon: const Icon(Icons.lock_outline_rounded),
+                suffixIcon: IconButton(
+                  tooltip: show ? 'Hide password' : 'Show password',
+                  onPressed: () => setState(() => show = !show),
+                  icon: Icon(
+                    show
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (verify) ...[
+            const SizedBox(height: 14),
+            TextField(
+              controller: code,
+              keyboardType: TextInputType.number,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              maxLength: 8,
+              decoration: InputDecoration(
+                labelText: mode == 'verifyRecovery'
+                    ? 'Recovery email code'
+                    : 'Verification email code',
+              ),
+            ),
+          ],
+          if (mode == 'login' && !reset)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => setState(() => mode = 'recover'),
+                child: const Text('Forgot password?'),
+              ),
+            ),
+          const SizedBox(height: 22),
+          FilledButton(
+            onPressed: c.busy ? null : submit,
+            child: Text(
+              reset
+                  ? 'Save new password'
+                  : switch (mode) {
+                      'register' => 'Create account',
+                      'recover' => 'Recover account',
+                      'verify' || 'verifyRecovery' => 'Verify email code',
+                      _ => 'Sign in',
+                    },
+            ),
+          ),
+          const SizedBox(height: 18),
+          if (!reset)
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  mode == 'login'
+                      ? 'New around here?'
+                      : 'Already have an account?',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                TextButton(
+                  onPressed: () => setState(
+                    () => mode = mode == 'login' ? 'register' : 'login',
+                  ),
+                  child: Text(
+                    mode == 'login' ? 'Create account' : 'Sign in instead',
+                  ),
+                ),
+              ],
+            ),
+          const SizedBox(height: 22),
+          Text(
+            'PRIVATE ADULT PILOT · INVITATION ONLY',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              letterSpacing: 1,
+            ),
           ),
         ],
-      ],
+      ),
     );
   }
 }

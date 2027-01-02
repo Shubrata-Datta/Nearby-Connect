@@ -5,7 +5,7 @@ import '../../core/api_panel.dart';
 import '../../core/secure_surface.dart';
 import '../stories/protected_media.dart';
 
-class ConfirmAction extends StatefulWidget {
+class ConfirmAction extends StatelessWidget {
   const ConfirmAction({
     super.key,
     required this.label,
@@ -15,38 +15,29 @@ class ConfirmAction extends StatefulWidget {
   final String label, explanation;
   final Future<void> Function() action;
   @override
-  State<ConfirmAction> createState() => _ConfirmActionState();
-}
-
-class _ConfirmActionState extends State<ConfirmAction> {
-  bool confirming = false;
-  @override
-  Widget build(BuildContext context) => confirming
-      ? Column(
-          children: [
-            Text(widget.explanation),
-            Wrap(
-              spacing: 8,
-              children: [
-                FilledButton(
-                  onPressed: () async {
-                    setState(() => confirming = false);
-                    await widget.action();
-                  },
-                  child: Text('Confirm ${widget.label.toLowerCase()}'),
-                ),
-                TextButton(
-                  onPressed: () => setState(() => confirming = false),
-                  child: const Text('Cancel'),
-                ),
-              ],
+  Widget build(BuildContext context) => TextButton(
+    onPressed: () async {
+      final approved = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('$label?'),
+          content: Text(explanation),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text('Confirm ${label.toLowerCase()}'),
             ),
           ],
-        )
-      : TextButton(
-          onPressed: () => setState(() => confirming = true),
-          child: Text(widget.label),
-        );
+        ),
+      );
+      if (approved == true) await action();
+    },
+    child: Text(label),
+  );
 }
 
 class BlockAction extends StatelessWidget {

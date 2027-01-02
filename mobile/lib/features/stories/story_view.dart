@@ -2,15 +2,16 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../app/controller.dart';
 import '../../core/api_panel.dart';
-import '../../core/capture.dart';
 import '../../core/backend.dart';
+import '../../core/capture.dart';
+import '../../core/design.dart';
+import '../safety/safety_view.dart';
 import 'story_controller.dart';
 import 'protected_media.dart';
-import '../safety/safety_view.dart';
+import 'local_preview.dart';
 
 class StoryFeed extends StatelessWidget {
   const StoryFeed(
@@ -18,49 +19,195 @@ class StoryFeed extends StatelessWidget {
     super.key,
     required this.openStory,
     this.onPlaylist,
+    this.onCreate,
+    this.onlyOwn = false,
   });
   final AppController c;
   final void Function(String) openStory;
   final void Function(List<String>)? onPlaylist;
+  final VoidCallback? onCreate;
+  final bool onlyOwn;
+  Widget circle(BuildContext context, Map s, List items) {
+    final author = s['author'] as Map? ?? {};
+    return Semantics(
+      button: true,
+      label: 'View ${author['display_name']} Story',
+      child: InkWell(
+        onTap: () {
+          onPlaylist?.call(items.map((v) => v['id'] as String).toList());
+          openStory(s['id'] as String);
+        },
+        borderRadius: BorderRadius.circular(16),
+        child: SizedBox(
+          width: 84,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SocialAvatar(
+                backend: c.backend,
+                assetId: author['avatar_id'] as String?,
+                name: author['display_name'] as String? ?? '',
+                size: 68,
+                ring: true,
+                viewed: c.viewedStories.contains(s['id']),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                author['id'] == c.backend.userId
+                    ? 'You'
+                    : author['display_name'] as String? ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget rail(BuildContext context, List items, {bool create = false}) =>
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (create)
+              Semantics(
+                button: true,
+                label: 'Add your Story',
+                child: InkWell(
+                  onTap: onCreate,
+                  borderRadius: BorderRadius.circular(16),
+                  child: SizedBox(
+                    width: 84,
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          width: 68,
+                          height: 68,
+                          child: Stack(
+                            children: [
+                              SocialAvatar(
+                                backend: c.backend,
+                                assetId: c.me?['avatar_id'] as String?,
+                                name: c.me?['display_name'] as String? ?? '',
+                                size: 64,
+                              ),
+                              Positioned(
+                                right: 0,
+                                bottom: 0,
+                                child: Container(
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                    border: Border.all(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .surface,
+                                      width: 3,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.add,
+                                    size: 16,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        Text(
+                          'Your Story',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            for (final s in items)
+              circle(context, Map<String, dynamic>.from(s as Map), items),
+            if (create && items.isEmpty)
+              SizedBox(
+                width: 180,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 0, 0),
+                  child: Text(
+                    'A small moment can start a good conversation.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      for (final audience in ['own', 'friends', 'nearby']) ...[
-        Text(switch (audience) {
-          'own' => 'Your Stories',
-          'friends' => 'Friends Stories',
-          _ => 'Nearby Stories',
-        }, style: Theme.of(context).textTheme.titleLarge),
+      if (!onlyOwn) ...[
+        const SectionTitle('Friends Stories'),
         ApiPanel(
           c: c,
           operation: 'list_stories',
-          args: {'audience': audience},
-          builder: (data) => Column(
+          args: const {'audience': 'friends'},
+          builder: (data) =>
+              rail(context, data['items'] as List? ?? [], create: true),
+        ),
+      ],
+      ApiPanel(
+        c: c,
+        operation: 'list_stories',
+        args: const {'audience': 'own'},
+        builder: (data) {
+          final items = data['items'] as List? ?? [];
+          if (items.isEmpty) {
+            return onlyOwn
+                ? const EmptyState(
+                    Icons.auto_stories_outlined,
+                    'Your moments, your way.',
+                    'Stories you share will appear here for 24 hours.',
+                  )
+                : const SizedBox.shrink();
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if ((data['items'] as List? ?? []).isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Text('No Stories to show.'),
-                ),
-              for (final s in data['items'] as List? ?? [])
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.auto_stories_outlined),
-                    title: Text(s['author']['display_name'] as String),
-                    subtitle: Text('${s['audience']} · ${s['kind']} Story'),
-                    onTap: () {
-                      onPlaylist?.call(
-                        (data['items'] as List)
-                            .map((v) => v['id'] as String)
-                            .toList(),
-                      );
-                      openStory(s['id'] as String);
-                    },
-                  ),
-                ),
+              const SectionTitle('Your shared moments'),
+              rail(context, items),
             ],
-          ),
+          );
+        },
+      ),
+      if (!onlyOwn) ...[
+        const SectionTitle('Nearby Stories'),
+        ApiPanel(
+          c: c,
+          operation: 'list_stories',
+          args: const {'audience': 'nearby'},
+          builder: (data) {
+            final items = data['items'] as List? ?? [];
+            return items.isEmpty
+                ? EmptyState(
+                    Icons.explore_outlined,
+                    c.visible
+                        ? 'A fresh page nearby.'
+                        : 'A little closer, when you choose.',
+                    c.visible
+                        ? 'Share a moment with people around you.'
+                        : 'Go visible to discover moments within about 500 m.',
+                  )
+                : rail(context, items);
+          },
         ),
       ],
     ],
@@ -75,118 +222,17 @@ class CreateStory extends StatefulWidget {
 }
 
 class _CreateStoryState extends State<CreateStory> {
-  final text = TextEditingController();
-  String audience = 'friends';
-  String clientId = const Uuid().v4();
-  XFile? selected;
-  String? mediaKind, assetId;
-  String mediaRequestId = const Uuid().v4();
-  bool mediaReady = false, locked = false;
-  String? draftId;
-  double? progress;
-  Future<void> pick(String kind) => widget.c.run(() async {
-    final picker = ImagePicker();
-    final file = kind == 'photo'
-        ? await picker.pickImage(source: ImageSource.gallery)
-        : await picker.pickVideo(
-            source: ImageSource.gallery,
-            maxDuration: const Duration(seconds: 15),
-          );
-    if (file == null || !mounted) return;
-    final bytes = await file.length();
-    if (bytes > (kind == 'photo' ? 8388608 : 26214400)) {
-      throw const FormatException('File too large');
+  late final text = TextEditingController(text: widget.c.drafts.story.text);
+  @override
+  void initState() {
+    super.initState();
+    final c = widget.c;
+    if (c.drafts.owner == null) {
+      c.drafts.identify(c.backend.userId, c.backend.sessionIdentity);
     }
-    setState(() {
-      selected = file;
-      mediaKind = kind;
-      assetId = null;
-      mediaReady = false;
-      mediaRequestId = const Uuid().v4();
-    });
-  });
-  Future<void> upload() => widget.c.run(() async {
-    final file = selected;
-    if (file == null) return;
-    final extension = file.name.toLowerCase().split('.').last;
-    final mime = switch (extension) {
-      'png' => 'image/png',
-      'webp' => 'image/webp',
-      'jpg' || 'jpeg' => 'image/jpeg',
-      'mov' => 'video/quicktime',
-      'mp4' => 'video/mp4',
-      _ => throw const FormatException('Unsupported media'),
-    };
-    final bytes = await file.readAsBytes();
-    final info = await widget.c.backend.call('begin_media', {
-      'client_id': mediaRequestId,
-      'kind': mediaKind,
-      'mime': mime,
-      'bytes': bytes.length,
-    });
-    assetId = info['id'] as String;
-    if (info['state'] != 'ready') {
-      await widget.c.backend.uploadMedia(assetId!, bytes, mime, (value) {
-        if (mounted) setState(() => progress = value);
-      });
-    }
-    if (mounted) {
-      setState(() {
-        mediaReady = true;
-        progress = null;
-      });
-    }
-  });
-  Future<void> discard() => widget.c.run(() async {
-    if (assetId != null) {
-      await widget.c.backend.call('discard_media', {'asset_id': assetId});
-    }
-    if (mounted) {
-      setState(() {
-        selected = null;
-        assetId = null;
-        mediaReady = false;
-        progress = null;
-        locked = false;
-        clientId = const Uuid().v4();
-      });
-    }
-  });
-  Future<void> discardPost() => widget.c.run(() async {
-    if (locked) {
-      if (draftId == null) {
-        final draft = selected == null
-            ? await widget.c.backend.call('create_draft', {
-                'client_id': clientId,
-                'kind': 'text',
-                'audience': audience,
-                'body': text.text,
-              })
-            : await widget.c.backend.call('attach_media_draft', {
-                'client_id': clientId,
-                'asset_id': assetId,
-                'audience': audience,
-              });
-        draftId = draft['id'] as String;
-      }
-      await widget.c.backend.call('delete_story', {'story_id': draftId});
-      if (assetId != null) {
-        await widget.c.backend.call('discard_media', {'asset_id': assetId});
-      }
-    }
-    if (mounted) {
-      setState(() {
-        locked = false;
-        selected = null;
-        assetId = null;
-        mediaReady = false;
-        progress = null;
-        draftId = null;
-        clientId = const Uuid().v4();
-      });
-    }
-    await widget.c.refresh();
-  });
+    text.addListener(() => c.drafts.story.text = text.text);
+  }
+
   @override
   void dispose() {
     text.dispose();
@@ -194,124 +240,205 @@ class _CreateStoryState extends State<CreateStory> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text('Create a Story', style: Theme.of(context).textTheme.headlineSmall),
-      const Text(
-        'Stories expire after 24 hours. Screenshots may still be possible on iPhone. External cameras cannot be controlled.',
-      ),
-      DropdownButtonFormField<String>(
-        initialValue: audience,
-        decoration: const InputDecoration(labelText: 'Audience'),
-        items: const [
-          DropdownMenuItem(value: 'friends', child: Text('Friends')),
-          DropdownMenuItem(value: 'nearby', child: Text('Nearby')),
-        ],
-        onChanged: widget.c.busy || locked
-            ? null
-            : (v) => setState(() => audience = v ?? 'friends'),
-      ),
-      if (selected == null)
-        TextField(
-          controller: text,
-          readOnly: locked,
-          maxLength: 500,
-          maxLines: 5,
-          decoration: const InputDecoration(labelText: 'Your Story'),
-        ),
-      if (!locked && selected == null)
-        Wrap(
-          spacing: 8,
-          children: [
-            OutlinedButton.icon(
-              onPressed: widget.c.busy ? null : () => pick('photo'),
-              icon: const Icon(Icons.photo_outlined),
-              label: const Text('Choose photo'),
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: widget.c.drafts,
+    builder: (context, _) {
+      final c = widget.c, d = c.drafts.story;
+      if (!d.working && text.text != d.text) {
+        text.value = TextEditingValue(
+          text: d.text,
+          selection: TextSelection.collapsed(offset: d.text.length),
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'A moment worth sharing.',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Here for 24 hours. Shared on your terms.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 24),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final v in [
+                ('text', 'Text', Icons.notes_rounded),
+                ('photo', 'Photo', Icons.photo_outlined),
+                ('video', 'Video', Icons.videocam_outlined),
+              ])
+                ChoiceChip(
+                  label: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(v.$3, size: 19),
+                      const SizedBox(width: 6),
+                      Text(v.$2),
+                    ],
+                  ),
+                  selected: d.kind == v.$1,
+                  onSelected: d.locked || d.working
+                      ? null
+                      : (_) {
+                          if (d.kind != v.$1) {
+                            d.file = null;
+                          }
+                          d.kind = v.$1;
+                          c.drafts.changed();
+                        },
+                ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          if (d.kind == 'text')
+            Container(
+              decoration: BoxDecoration(
+                gradient: NearbyDesign.story,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              padding: const EdgeInsets.all(20),
+              child: TextField(
+                controller: text,
+                readOnly: d.locked,
+                maxLines: 7,
+                maxLength: 500,
+                style: const TextStyle(
+                  fontSize: 23,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+                cursorColor: Colors.white,
+                decoration: const InputDecoration(
+                  hintText: 'What’s on your mind?',
+                  hintStyle: TextStyle(color: Colors.white70),
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  counterStyle: TextStyle(color: Colors.white70),
+                  labelText: 'Your Story',
+                  labelStyle: TextStyle(color: Colors.white70),
+                ),
+              ),
+            )
+          else if (d.file != null) ...[
+            LocalPreview(d.file!, d.kind, key: ValueKey(d.file!.path)),
+            TextButton.icon(
+              onPressed: d.locked ? null : () => c.drafts.pick('story', d.kind),
+              icon: const Icon(Icons.photo_library_outlined),
+              label: const Text('Choose another file'),
             ),
-            OutlinedButton.icon(
-              onPressed: widget.c.busy ? null : () => pick('video'),
-              icon: const Icon(Icons.videocam_outlined),
-              label: const Text('Choose short video'),
+          ] else
+            InkWell(
+              onTap: () => c.drafts.pick('story', d.kind),
+              borderRadius: BorderRadius.circular(22),
+              child: Container(
+                height: 250,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      d.kind == 'photo'
+                          ? Icons.add_photo_alternate_outlined
+                          : Icons.video_library_outlined,
+                      size: 46,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      d.kind == 'photo' ? 'Choose photo' : 'Choose short video',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      d.kind == 'photo'
+                          ? 'JPG, PNG or WebP · up to 8 MB'
+                          : 'Up to 15 seconds · 25 MB',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
             ),
+          const SizedBox(height: 24),
+          DropdownButtonFormField<String>(
+            key: ValueKey(d.clientId),
+            initialValue: d.audience,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Share with',
+              prefixIcon: Icon(Icons.people_outline_rounded),
+            ),
+            items: const [
+              DropdownMenuItem(value: 'friends', child: Text('Friends')),
+              DropdownMenuItem(value: 'nearby', child: Text('Nearby')),
+            ],
+            onChanged: d.locked || d.working
+                ? null
+                : (v) {
+                    d.audience = v ?? 'friends';
+                    c.drafts.changed();
+                  },
+          ),
+          if (d.error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Text(
+                d.error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          if (d.working) ...[
+            const SizedBox(height: 18),
+            LinearProgressIndicator(
+              value: d.progress == null || d.progress == 1 ? null : d.progress,
+            ),
+            const SizedBox(height: 8),
+            Text('${d.phase}…', textAlign: TextAlign.center),
           ],
-        ),
-      if (selected != null) ...[
-        Text(
-          mediaKind == 'photo'
-              ? 'Photo: up to 8 MB'
-              : 'Video: up to 15 seconds and 25 MB',
-        ),
-        if (progress != null)
-          LinearProgressIndicator(
-            value: progress == 1 ? null : progress,
-            semanticsLabel: progress == 1
-                ? 'Validating and removing metadata'
-                : 'Sending media',
+          const SizedBox(height: 22),
+          FilledButton.icon(
+            onPressed:
+                c.busy || d.working || (d.kind != 'text' && d.file == null)
+                ? null
+                : () => c.run(() async {
+                    final audience = d.audience;
+                    await c.drafts.share();
+                    text.clear();
+                    c.notice = 'Story shared with $audience.';
+                    await c.refresh();
+                  }),
+            icon: const Icon(Icons.arrow_upward_rounded),
+            label: Text(d.locked ? 'Retry sharing' : 'Share Story'),
           ),
-        if (mediaReady)
-          ProtectedMedia(
-            widget.c.backend,
-            assetId!,
-            mediaKind!,
-            thumbnail: true,
-          )
-        else
-          OutlinedButton(
-            onPressed: widget.c.busy ? null : upload,
-            child: const Text('Upload and process private preview'),
-          ),
-        TextButton(
-          onPressed: widget.c.busy ? null : discard,
-          child: const Text('Discard media'),
-        ),
-      ],
-      FilledButton(
-        onPressed: widget.c.busy || (selected != null && !mediaReady)
-            ? null
-            : () => widget.c.run(() async {
-                if (selected == null && text.text.trim().isEmpty) {
-                  throw const ApiFailure('INVALID_INPUT');
-                }
-                setState(() => locked = true);
-                final draft = selected == null
-                    ? await widget.c.backend.call('create_draft', {
-                        'client_id': clientId,
-                        'kind': 'text',
-                        'audience': audience,
-                        'body': text.text,
-                      })
-                    : await widget.c.backend.call('attach_media_draft', {
-                        'client_id': clientId,
-                        'asset_id': assetId,
-                        'audience': audience,
-                      });
-                draftId = draft['id'] as String;
-                await widget.c.backend.call('publish_story', {
-                  'story_id': draft['id'],
-                });
-                if (!mounted) return;
-                setState(() {
-                  text.clear();
-                  clientId = const Uuid().v4();
-                  selected = null;
-                  assetId = null;
-                  mediaReady = false;
-                  locked = false;
-                  draftId = null;
-                });
-                widget.c.notice = 'Story published to $audience.';
-                await widget.c.refresh();
+          if (d.file != null || d.text.isNotEmpty || d.locked)
+            ConfirmAction(
+              label: 'Discard draft',
+              explanation: 'Discard this draft and remove any Story created by this attempt?',
+              action: () => c.run(() async {
+                await c.drafts.discard();
+                text.clear();
+                await c.refresh();
               }),
-        child: Text(locked ? 'Retry post to $audience' : 'Post to $audience'),
-      ),
-      if (locked)
-        ConfirmAction(
-          label: 'Discard post attempt',
-          explanation: 'Remove any Story created by this attempt, including a post whose confirmation was lost? Your text remains available to edit.',
-          action: discardPost,
-        ),
-    ],
+            ),
+          const SizedBox(height: 12),
+          Text(
+            'Friends can capture your Stories where supported. iPhone screenshots and external cameras can’t be prevented.',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      );
+    },
   );
 }
 
@@ -323,33 +450,66 @@ class StoryViewer extends StatefulWidget {
     this.capture,
     this.onNext,
     this.onPrevious,
+    this.onClose,
   });
   final AppController c;
   final String id;
   final CapturePort? capture;
-  final VoidCallback? onNext, onPrevious;
+  final VoidCallback? onNext, onPrevious, onClose;
   @override
   State<StoryViewer> createState() => _StoryViewerState();
 }
 
-class _StoryViewerState extends State<StoryViewer> {
+class _StoryViewerState extends State<StoryViewer>
+    with SingleTickerProviderStateMixin {
   late final viewer = StoryController(
     widget.c.backend,
     widget.capture ?? DeviceCapture(),
   );
+  late final AnimationController progress =
+      AnimationController(vsync: this, duration: const Duration(seconds: 8))
+        ..addStatusListener((status) {
+          if (status == AnimationStatus.completed) {
+            if (widget.onNext != null) {
+              widget.onNext!();
+            } else {
+              progress.stop();
+            }
+          }
+        });
   final reply = TextEditingController();
   int revision = 0;
   String? clientId;
+  bool holding = false, paused = false;
   @override
   void initState() {
     super.initState();
     revision = widget.c.authorizationRevision;
     widget.c.addListener(invalidated);
+    viewer.addListener(viewChanged);
     unawaited(viewer.open(widget.id));
   }
 
+  void viewChanged() {
+    if (viewer.story != null && !paused && !holding) {
+      widget.c.viewedStories.add(widget.id);
+      progress.duration = Duration(
+        seconds: viewer.story!['kind'] == 'video' ? 15 : 8,
+      );
+      if (!progress.isAnimating && progress.value < 1) progress.forward();
+    } else {
+      progress.stop();
+    }
+  }
+
   void invalidated() {
-    unawaited(viewer.setInhibited(widget.c.busy));
+    unawaited(
+      viewer.setInhibited(
+        widget.c.busy ||
+            !widget.c.foreground ||
+            widget.c.stage != AppStage.ready,
+      ),
+    );
     if (revision != widget.c.authorizationRevision) {
       revision = widget.c.authorizationRevision;
       viewer.obscure();
@@ -357,131 +517,290 @@ class _StoryViewerState extends State<StoryViewer> {
     }
   }
 
+  void hold(bool value) {
+    setState(() => holding = value);
+    if (value) {
+      progress.stop();
+    } else if (!paused && viewer.story != null) {
+      progress.forward();
+    }
+  }
+
   @override
   void dispose() {
     widget.c.removeListener(invalidated);
+    viewer.removeListener(viewChanged);
     reply.dispose();
+    progress.dispose();
     viewer.dispose();
     super.dispose();
   }
 
+  Future<void> menu(Json s) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (s['author']['id'] == widget.c.backend.userId)
+              ConfirmAction(
+                label: 'Delete Story',
+                explanation:
+                    'This Story becomes unavailable immediately. Delete it?',
+                action: () async {
+                  Navigator.pop(context);
+                  await widget.c.mutate('delete_story', {
+                    'story_id': widget.id,
+                  });
+                  widget.onClose?.call();
+                },
+              )
+            else ...[
+              ReportAction(widget.c, 'story', widget.id),
+              BlockAction(widget.c, s['author']['id'] as String),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: viewer,
     builder: (context, _) {
       final s = viewer.story;
-      if (s == null) {
-        return Column(
-          children: [
-            const Icon(Icons.shield_outlined, size: 64),
-            Text(viewer.error ?? 'Verifying Story access…'),
-            if (widget.onNext != null)
-              TextButton(
-                onPressed: widget.onNext,
-                child: const Text('Next Story'),
-              ),
-            if (viewer.paused)
-              TextButton(
-                onPressed: () => viewer.setPaused(false),
-                child: const Text('Resume Story'),
-              ),
-            TextButton(
-              onPressed: viewer.validate,
-              child: const Text('Retry Story'),
-            ),
-          ],
-        );
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            spacing: 8,
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          child: Column(
             children: [
-              if (widget.onPrevious != null)
-                TextButton(
-                  onPressed: widget.onPrevious,
-                  child: const Text('Previous Story'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 3),
+                child: AnimatedBuilder(
+                  animation: progress,
+                  builder: (context, _) => LinearProgressIndicator(
+                    value: progress.value,
+                    minHeight: 3,
+                    backgroundColor: Colors.white24,
+                    color: Colors.white,
+                  ),
                 ),
-              if (widget.onNext != null)
-                TextButton(
-                  onPressed: widget.onNext,
-                  child: const Text('Next Story'),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  children: [
+                    if (s != null) ...[
+                      SocialAvatar(
+                        backend: widget.c.backend,
+                        assetId: s['author']['avatar_id'] as String?,
+                        name: s['author']['display_name'] as String? ?? '',
+                        size: 36,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              s['author']['display_name'] as String,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              relativeTime(
+                                s['published_at'] ??
+                                    DateTime.tryParse(
+                                          s['expires_at'] as String? ?? '',
+                                        )
+                                        ?.subtract(const Duration(hours: 24))
+                                        .toIso8601String(),
+                              ),
+                              style: const TextStyle(
+                                color: Colors.white60,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: paused ? 'Resume Story' : 'Pause Story',
+                        onPressed: () {
+                          setState(() => paused = !paused);
+                          if (paused) {
+                            progress.stop();
+                          } else {
+                            progress.forward();
+                          }
+                        },
+                        icon: Icon(
+                          paused ? Icons.play_arrow : Icons.pause,
+                          color: Colors.white,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Story options',
+                        onPressed: () => menu(s),
+                        icon: const Icon(Icons.more_horiz, color: Colors.white),
+                      ),
+                    ] else
+                      const Spacer(),
+                    IconButton(
+                      tooltip: 'Close Story',
+                      onPressed:
+                          widget.onClose ?? () => Navigator.maybePop(context),
+                      icon: const Icon(Icons.close, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: s == null
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.shield_outlined,
+                              color: Colors.white,
+                              size: 40,
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              viewer.error ?? 'Verifying Story access…',
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                            TextButton(
+                              onPressed: viewer.validate,
+                              child: const Text('Retry Story'),
+                            ),
+                          ],
+                        ),
+                      )
+                    : GestureDetector(
+                        onLongPressStart: (_) => hold(true),
+                        onLongPressEnd: (_) => hold(false),
+                        onVerticalDragEnd: (d) {
+                          if ((d.primaryVelocity ?? 0) > 200) {
+                            widget.onClose?.call();
+                          }
+                        },
+                        onTapUp: (d) {
+                          if (d.localPosition.dx <
+                              MediaQuery.sizeOf(context).width * .35) {
+                            widget.onPrevious?.call();
+                          } else {
+                            widget.onNext?.call();
+                          }
+                        },
+                        child: Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            gradient: s['body'] != null
+                                ? NearbyDesign.story
+                                : null,
+                          ),
+                          alignment: Alignment.center,
+                          child: s['asset_id'] != null
+                              ? ProtectedMedia(
+                                  widget.c.backend,
+                                  s['asset_id'] as String,
+                                  s['kind'] as String,
+                                  key: ValueKey(s['asset_id']),
+                                  paused: paused || holding,
+                                )
+                              : SingleChildScrollView(
+                                  padding: const EdgeInsets.all(32),
+                                  child: Text(
+                                    s['body'] as String? ?? '',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 30,
+                                      height: 1.35,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ),
+              ),
+              if (s != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+                  child: s['author']['id'] == widget.c.backend.userId
+                      ? const Text(
+                          'Your Story',
+                          style: TextStyle(color: Colors.white70),
+                        )
+                      : Row(
+                          children: [
+                            if (s['conversation_id'] != null)
+                              Expanded(
+                                child: TextField(
+                                  controller: reply,
+                                  maxLength: 2000,
+                                  style: const TextStyle(color: Colors.white),
+                                  decoration: const InputDecoration(
+                                    hintText: 'Send a reply…',
+                                    hintStyle: TextStyle(color: Colors.white60),
+                                    fillColor: Color(0xFF1E1E1E),
+                                    counterText: '',
+                                  ),
+                                ),
+                              ),
+                            if (s['conversation_id'] == null)
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: widget.c.busy
+                                      ? null
+                                      : () => sendReply(s),
+                                  child: const Text(
+                                    'Request chat',
+                                    style: TextStyle(color: Colors.white),
+                                  ),
+                                ),
+                              )
+                            else
+                              IconButton(
+                                tooltip: 'Send reply',
+                                onPressed: widget.c.busy
+                                    ? null
+                                    : () => sendReply(s),
+                                icon: const Icon(
+                                  Icons.send_rounded,
+                                  color: Colors.white,
+                                ),
+                              ),
+                          ],
+                        ),
                 ),
             ],
           ),
-          Text(
-            s['author']['display_name'] as String,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          Text(
-            s['may_capture'] == true
-                ? 'Capture allowed for current friend or owner'
-                : 'Screenshot restricted on supported Android devices. iPhone limits apply.',
-          ),
-          if (s['asset_id'] != null)
-            ProtectedMedia(
-              widget.c.backend,
-              s['asset_id'] as String,
-              s['kind'] as String,
-              key: ValueKey(s['asset_id']),
-            ),
-          if (s['body'] != null)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  s['body'] as String? ?? '',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-              ),
-            ),
-          TextButton(
-            onPressed: () => viewer.setPaused(!viewer.paused),
-            child: const Text('Pause / resume'),
-          ),
-          if (s['author']['id'] == widget.c.backend.userId)
-            ConfirmAction(
-              label: 'Delete Story',
-              explanation:
-                  'This Story becomes unavailable immediately. Delete it?',
-              action: () =>
-                  widget.c.mutate('delete_story', {'story_id': widget.id}),
-            )
-          else ...[
-            if (s['conversation_id'] != null)
-              TextField(
-                controller: reply,
-                maxLength: 2000,
-                decoration: const InputDecoration(
-                  labelText: 'Reply in accepted chat',
-                ),
-              ),
-            FilledButton(
-              onPressed: widget.c.busy
-                  ? null
-                  : () => widget.c.run(() async {
-                      clientId ??= const Uuid().v4();
-                      await widget.c.backend.call('reply_story', {
-                        'story_id': widget.id,
-                        if (s['conversation_id'] != null) ...{
-                          'client_id': clientId,
-                          'body': reply.text,
-                        },
-                      });
-                      reply.clear();
-                      clientId = null;
-                      await widget.c.refresh();
-                    }),
-              child: Text(
-                s['conversation_id'] == null ? 'Request chat' : 'Send reply',
-              ),
-            ),
-            BlockAction(widget.c, s['author']['id'] as String),
-            ReportAction(widget.c, 'story', widget.id),
-          ],
-        ],
+        ),
       );
     },
   );
+  Future<void> sendReply(Json s) => widget.c.run(() async {
+    clientId ??= const Uuid().v4();
+    await widget.c.backend.call('reply_story', {
+      'story_id': widget.id,
+      if (s['conversation_id'] != null) ...{
+        'client_id': clientId,
+        'body': reply.text,
+      },
+    });
+    reply.clear();
+    clientId = null;
+    widget.c.notice = s['conversation_id'] == null
+        ? 'Chat request sent.'
+        : 'Reply sent.';
+    await widget.c.refresh();
+  });
 }

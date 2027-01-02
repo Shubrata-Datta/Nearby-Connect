@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/controller.dart';
 import '../../core/api_panel.dart';
+import '../../core/design.dart';
 import '../chat/chat_view.dart';
 
 class FriendsView extends StatelessWidget {
@@ -12,34 +13,32 @@ class FriendsView extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text('Friends', style: Theme.of(context).textTheme.titleLarge),
-      ApiPanel(
-        c: c,
-        operation: 'list_friends',
-        builder: (data) => Column(
-          children: [
-            if ((data['items'] as List? ?? []).isEmpty)
-              const Text('No confirmed friends yet.'),
-            for (final p in data['items'] as List? ?? [])
-              ListTile(
-                title: Text(p['display_name'] as String),
-                onTap: () => openProfile(p['id'] as String),
-              ),
-          ],
-        ),
-      ),
-      Text('Friend requests', style: Theme.of(context).textTheme.titleLarge),
+      const SectionTitle('Friend requests'),
       ApiPanel(
         c: c,
         operation: 'list_friends',
         args: const {'kind': 'requests'},
         builder: (data) => Column(
           children: [
+            if ((data['items'] as List? ?? []).isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                child: Text(
+                  'You’re all caught up.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
             for (final r in data['items'] as List? ?? [])
-              Card(
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
                 child: Column(
                   children: [
                     ListTile(
+                      leading: SocialAvatar(
+                        backend: c.backend,
+                        assetId: r['profile']['avatar_id'] as String?,
+                        name: r['profile']['display_name'] as String? ?? '',
+                      ),
                       title: Text(r['profile']['display_name'] as String),
                       onTap: () => openProfile(r['profile']['id'] as String),
                     ),
@@ -53,23 +52,28 @@ class FriendsView extends StatelessWidget {
           ],
         ),
       ),
-      Text('Blocked users', style: Theme.of(context).textTheme.titleLarge),
-      const Text(
-        'Unblocking does not restore old chats, requests or friendships.',
-      ),
+      const SectionTitle('Your friends'),
       ApiPanel(
         c: c,
-        operation: 'list_blocks',
+        operation: 'list_friends',
         builder: (data) => Column(
           children: [
+            if ((data['items'] as List? ?? []).isEmpty)
+              const EmptyState(
+                Icons.people_outline_rounded,
+                'Good people, closer.',
+                'Friendship begins with an accepted chat and a separate friend request.',
+              ),
             for (final p in data['items'] as List? ?? [])
               ListTile(
-                title: Text(p['display_name'] as String),
-                trailing: TextButton(
-                  onPressed: () =>
-                      c.mutate('unblock_user', {'target': p['id']}),
-                  child: const Text('Unblock'),
+                leading: SocialAvatar(
+                  backend: c.backend,
+                  assetId: p['avatar_id'] as String?,
+                  name: p['display_name'] as String? ?? '',
                 ),
+                title: Text(p['display_name'] as String),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => openProfile(p['id'] as String),
               ),
           ],
         ),

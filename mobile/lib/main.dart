@@ -8,6 +8,8 @@ import 'core/location.dart';
 import 'core/pending_presence.dart';
 
 import 'core/config.dart';
+import 'core/drafts.dart';
+import 'core/design.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,12 +24,17 @@ Future<void> main() async {
       publishableKey: config.key,
       debug: false,
     );
+    final backend = SupabaseBackend(
+      Supabase.instance.client,
+      mediaUrl: config.mediaUrl,
+    );
     runApp(
       NearbyApp(
         AppController(
-          SupabaseBackend(Supabase.instance.client, mediaUrl: config.mediaUrl),
+          backend,
           DeviceLocation(),
           pending: DevicePendingPresence(),
+          drafts: Drafts(backend, store: DevicePickerStore()),
         ),
       ),
     );
@@ -41,7 +48,7 @@ class NearbyBootstrap extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Nearby',
-    theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
+    theme: NearbyDesign.theme(Brightness.light),
     home: const SetupMessage(),
   );
 }

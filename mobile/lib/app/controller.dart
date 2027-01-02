@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../core/backend.dart';
 import '../core/location.dart';
 import '../core/pending_presence.dart';
+import '../core/drafts.dart';
 
 import 'package:uuid/uuid.dart';
 
@@ -24,8 +25,59 @@ class AppController extends ChangeNotifier {
     this.location, {
     DateTime Function()? now,
     PendingPresence? pending,
+    Drafts? drafts,
   }) : now = now ?? DateTime.now,
-       pending = pending ?? MemoryPendingPresence();
+       drafts = drafts ?? Drafts(backend),
+       pending = pending ?? MemoryPendingPresence() {
+    this.drafts.allowed = () =>
+        foreground &&
+        stage == AppStage.ready &&
+        locationState.permitsEntry &&
+        !_locallySignedOut;
+  }
+  final Drafts drafts;
+  int tab = 0;
+  final List<({String page, String? id})> routes = [];
+  final Map<String, Json> messageDrafts = {};
+  final Set<String> viewedStories = {};
+  List<String> storyPlaylist = [];
+  bool inboxRequests = false;
+  bool _locallySignedOut = false;
+  void selectTab(int value) {
+    tab = value;
+    routes.clear();
+    changed();
+  }
+
+  void openPage(String page, [String? id]) {
+    routes.add((page: page, id: id));
+    changed();
+  }
+
+  void back() {
+    if (routes.isNotEmpty) {
+      routes.removeLast();
+    } else {
+      tab = 0;
+    }
+    changed();
+  }
+
+  void clearAccountUi() {
+    tab = 0;
+    routes.clear();
+    messageDrafts.clear();
+    viewedStories.clear();
+    storyPlaylist = [];
+    inboxRequests = false;
+  }
+
+  Future<void> signIn(String email, String password) async {
+    await backend.signIn(email, password);
+    _locallySignedOut = false;
+    await recheck();
+  }
+
   final PendingPresence pending;
   final Backend backend;
   final LocationPort location;
@@ -101,6 +153,9 @@ class AppController extends ChangeNotifier {
 
   Future<void> recheck() async {
     final epoch = ++generation;
+    final user = backend.userId;
+    if (_account != user) clearAccountUi();
+    drafts.identify(user, backend.sessionIdentity);
     stage = foreground ? AppStage.checking : AppStage.background;
     clearPrivate();
     changed();
@@ -117,7 +172,7 @@ class AppController extends ChangeNotifier {
         await stopPresence(cancel: false);
         return;
       }
-      if (backend.userId == null) {
+      if (backend.userId == null || _locallySignedOut) {
         stage = AppStage.signedOut;
         changed();
         return;
@@ -132,6 +187,19 @@ class AppController extends ChangeNotifier {
       final data = await backend.call('bootstrap');
       if (epoch != generation || !foreground) return;
       me = data;
+      if (data['onboarded'] == true) {
+        await drafts.recover();
+        if (epoch != generation || !foreground) return;
+        if (drafts.recoveredPurpose != null) {
+          if (drafts.recoveredPurpose == 'avatar') {
+            tab = 4;
+            routes.add((page: 'edit', id: null));
+          } else {
+            tab = 2;
+          }
+          drafts.recoveredPurpose = null;
+        }
+      }
       stage = data['onboarded'] == true ? AppStage.ready : AppStage.onboarding;
       notice = null;
       changed();
@@ -255,13 +323,31 @@ class AppController extends ChangeNotifier {
     await recheck();
   });
   Future<void> signOut() async {
+    if (busy) return;
+    busy = true;
+    _locallySignedOut = true;
     ++generation;
     authorizationRevision++;
     stage = AppStage.checking;
     clearPrivate();
+    clearAccountUi();
+    var failed = false;
+    try {
+      await drafts.clear();
+    } catch (_) {
+      failed = true;
+    }
     changed();
-    await location.stop();
-    await stopPresence(cancel: true);
+    try {
+      await location.stop();
+    } catch (_) {
+      failed = true;
+    }
+    try {
+      await stopPresence(cancel: true);
+    } catch (_) {
+      failed = true;
+    }
     ++generation;
     visibilityId = null;
     visibleUntil = null;
@@ -269,11 +355,22 @@ class AppController extends ChangeNotifier {
     clearPrivate();
     stage = AppStage.signedOut;
     changed();
-    await backend.unsubscribe();
-    await run(() async {
+    try {
+      await backend.unsubscribe();
+    } catch (_) {
+      failed = true;
+    }
+    try {
       await backend.signOut();
-      await recheck();
-    });
+    } catch (_) {
+      failed = true;
+    }
+    busy = false;
+    notice = failed || removalPending
+        ? 'Logged out on this device. Some online cleanup is pending; nearby visibility expires shortly.'
+        : null;
+    stage = locationState.permitsEntry ? AppStage.signedOut : AppStage.location;
+    changed();
   }
 
   Future<void> deleteAccount() => run(() async {
@@ -283,6 +380,8 @@ class AppController extends ChangeNotifier {
       'confirm': 'DELETE',
     });
     ++generation;
+    clearAccountUi();
+    await drafts.clear();
     _ticker?.cancel();
     clearPrivate();
     visibilityId = null;
@@ -305,6 +404,7 @@ class AppController extends ChangeNotifier {
     unawaited(_settings?.cancel());
     unawaited(location.stop());
     unawaited(backend.unsubscribe());
+    drafts.dispose();
     super.dispose();
   }
 

@@ -17,7 +17,7 @@ void main() {
         ..state = const LocationState(LocationAccess.denied, true);
       await tester.pumpWidget(NearbyApp(AppController(backend, location)));
       await tester.pumpAndSettle();
-      expect(find.text('Meet nearby. Stay in control.'), findsOneWidget);
+      expect(find.text('Good connections.\nCloser to you.'), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
       expect(location.requests, 0);
       expect(backend.calls, isEmpty);

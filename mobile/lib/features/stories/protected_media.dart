@@ -13,10 +13,14 @@ class ProtectedMedia extends StatefulWidget {
     this.kind, {
     super.key,
     this.thumbnail = false,
+    this.fit = BoxFit.contain,
+    this.paused = false,
   });
   final Backend backend;
   final String assetId, kind;
   final bool thumbnail;
+  final BoxFit fit;
+  final bool paused;
   @override
   State<ProtectedMedia> createState() => _ProtectedMediaState();
 }
@@ -49,7 +53,7 @@ class _ProtectedMediaState extends State<ProtectedMedia> {
           await next.dispose();
           return;
         }
-        await next.play();
+        if (!widget.paused) await next.play();
       } else {
         final request = http.Request('GET', source.uri)
           ..headers.addAll(source.headers);
@@ -72,6 +76,18 @@ class _ProtectedMediaState extends State<ProtectedMedia> {
   }
 
   @override
+  void didUpdateWidget(covariant ProtectedMedia old) {
+    super.didUpdateWidget(old);
+    if (old.paused != widget.paused) {
+      if (widget.paused) {
+        player?.pause();
+      } else {
+        player?.play();
+      }
+    }
+  }
+
+  @override
   void dispose() {
     client.close();
     player?.dispose();
@@ -89,12 +105,43 @@ class _ProtectedMediaState extends State<ProtectedMedia> {
         gaplessPlayback: false,
         excludeFromSemantics: false,
         semanticLabel: 'Story photo',
+        fit: widget.fit,
       );
     }
     if (player?.value.isInitialized == true) {
       return AspectRatio(
         aspectRatio: player!.value.aspectRatio,
-        child: VideoPlayer(player!),
+        child: Stack(
+          alignment: Alignment.bottomCenter,
+          children: [
+            VideoPlayer(player!),
+            VideoProgressIndicator(
+              player!,
+              allowScrubbing: true,
+              padding: const EdgeInsets.all(8),
+            ),
+            Positioned(
+              right: 8,
+              bottom: 12,
+              child: IconButton.filledTonal(
+                tooltip: player!.value.isPlaying ? 'Pause video' : 'Play video',
+                onPressed: () async {
+                  if (player!.value.isPlaying) {
+                    await player!.pause();
+                  } else {
+                    await player!.play();
+                  }
+                  if (mounted) setState(() {});
+                },
+                icon: Icon(
+                  player!.value.isPlaying
+                      ? Icons.pause_rounded
+                      : Icons.play_arrow_rounded,
+                ),
+              ),
+            ),
+          ],
+        ),
       );
     }
     return const LinearProgressIndicator(

@@ -3,30 +3,49 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/location.dart';
+import '../core/design.dart';
+import '../core/appearance.dart';
 import '../features/account/account_view.dart';
 import '../features/safety/safety_view.dart';
 import 'controller.dart';
 import 'shell.dart';
 
 class NearbyApp extends StatefulWidget {
-  const NearbyApp(this.controller, {super.key});
+  const NearbyApp(this.controller, {super.key, this.appearance});
   final AppController controller;
+  final Appearance? appearance;
   @override
   State<NearbyApp> createState() => _NearbyAppState();
 }
 
 class _NearbyAppState extends State<NearbyApp> with WidgetsBindingObserver {
+  final navigator = GlobalKey<NavigatorState>();
+  late final appearance = widget.appearance ?? Appearance();
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.controller.addListener(gateRoutes);
+    unawaited(appearance.load().catchError((_) {}));
     unawaited(widget.controller.start());
+  }
+
+  void gateRoutes() {
+    if (widget.controller.stage != AppStage.ready) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.controller.stage != AppStage.ready) {
+          navigator.currentState?.popUntil((r) => r.isFirst);
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.controller.removeListener(gateRoutes);
     widget.controller.dispose();
+    if (widget.appearance == null) appearance.dispose();
     super.dispose();
   }
 
@@ -37,161 +56,238 @@ class _NearbyAppState extends State<NearbyApp> with WidgetsBindingObserver {
     );
   }
 
-  Route<void> route([RouteSettings? settings]) => MaterialPageRoute<void>(
-    settings: settings,
-    builder: (_) => _GateView(widget.controller),
-  );
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Nearby',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
-    onGenerateInitialRoutes: (_) => [route()],
-    onGenerateRoute: route,
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: appearance,
+    builder: (context, _) => MaterialApp(
+      navigatorKey: navigator,
+      title: 'Nearby Connect',
+      debugShowCheckedModeBanner: false,
+      theme: NearbyDesign.theme(Brightness.light),
+      darkTheme: NearbyDesign.theme(Brightness.dark),
+      themeMode: appearance.mode,
+      home: GateView(widget.controller, appearance),
+      onGenerateRoute: (_) => MaterialPageRoute<void>(
+        builder: (_) => GateView(widget.controller, appearance),
+      ),
+      builder: (context, child) => AnimatedBuilder(
+        animation: widget.controller,
+        builder: (context, _) {
+          final c = widget.controller;
+          final cover =
+              !c.foreground ||
+              (c.stage != AppStage.ready &&
+                  (navigator.currentState?.canPop() ?? false));
+          return Stack(
+            children: [
+              child!,
+              if (cover)
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                    child: const Center(
+                      child: Icon(Icons.lock_outline_rounded, size: 38),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    ),
   );
 }
 
-class _GateView extends StatefulWidget {
-  const _GateView(this.controller);
-  final AppController controller;
+class GateView extends StatefulWidget {
+  const GateView(this.c, this.appearance, {super.key});
+  final AppController c;
+  final Appearance appearance;
   @override
-  State<_GateView> createState() => _GateViewState();
+  State<GateView> createState() => _GateViewState();
 }
 
-class _GateViewState extends State<_GateView> {
+class _GateViewState extends State<GateView> {
   bool help = false;
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: widget.controller,
+    animation: widget.c,
     builder: (context, _) {
-      final c = widget.controller, stage = c.stage;
+      final c = widget.c;
+      if (c.stage == AppStage.ready && !help && !c.backend.recovering) {
+        return HomeShell(
+          c,
+          appearance: widget.appearance,
+          key: ValueKey('home:${c.backend.userId}'),
+        );
+      }
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Nearby'),
+          title: const Brand(),
           actions: [
             IconButton(
               tooltip: 'Privacy and help',
               onPressed: () => setState(() => help = !help),
-              icon: const Icon(Icons.help_outline),
+              icon: const Icon(Icons.help_outline_rounded),
             ),
-            if (c.backend.userId != null)
-              IconButton(
-                tooltip: 'Sign out',
-                onPressed: c.busy ? null : c.signOut,
-                icon: const Icon(Icons.logout),
-              ),
           ],
         ),
         body: SafeArea(
-          child: stage == AppStage.background
-              ? const Center(child: Text('Nearby is paused'))
-              : ListView(
-                  padding: const EdgeInsets.all(20),
-                  children: [
-                    if (c.busy)
-                      const LinearProgressIndicator(semanticsLabel: 'Working'),
-                    if (c.notice != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Text(c.notice!, semanticsLabel: c.notice),
-                      ),
-                    if (help) ...[
-                      const Text(
-                        'Privacy and community guidelines',
-                        style: TextStyle(fontSize: 22),
-                      ),
-                      const Text(
-                        'Nearby uses foreground location for a private adult pilot. Permission never makes you visible. '
-                        'Do not harass, threaten, impersonate or share private information. Block and report unsafe behavior. '
-                        'Only confirmed friends may capture Stories where supported. iPhone screenshots and external cameras cannot be prevented. '
-                        'Current location is replaced, never kept as a movement trail. Stories expire after 24 hours. '
-                        'No real participants until the pilot operator has provided a working safety contact.',
-                      ),
-                      SafetyAccountPanel(
-                        c,
-                        key: ValueKey('help-account:${c.backend.userId}'),
-                      ),
-                      TextButton(
-                        onPressed: () => setState(() => help = false),
-                        child: const Text('Close help'),
-                      ),
-                    ] else if (c.backend.recovering)
-                      AccountView(c, key: const ValueKey('recovery-entry'))
-                    else
-                      switch (stage) {
-                        AppStage.checking => const Center(
-                          child: CircularProgressIndicator(
-                            semanticsLabel: 'Checking access',
+          child: Column(
+            children: [
+              Notice(c),
+              if (c.busy) const LinearProgressIndicator(minHeight: 2),
+              Expanded(
+                child: c.stage == AppStage.background
+                    ? const Center(child: Icon(Icons.lock_outline_rounded))
+                    : SingleChildScrollView(
+                        key: const PageStorageKey('entry'),
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: const EdgeInsets.fromLTRB(24, 18, 24, 36),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 440),
+                            child: help
+                                ? Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Text(
+                                        'Your safety, first.',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .headlineSmall,
+                                      ),
+                                      const SizedBox(height: 16),
+                                      const Text(
+                                        'Choose when you’re visible. Your exact position stays private. Be kind, respect boundaries and report harassment, impersonation or threats. Stories expire after 24 hours. Only confirmed friends may capture someone else’s Story where supported. iPhone screenshots and external cameras cannot be prevented.',
+                                      ),
+                                      SafetyAccountPanel(
+                                        c,
+                                        key: ValueKey(
+                                          'help-account:${c.backend.userId}',
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: () =>
+                                            setState(() => help = false),
+                                        child: const Text('Close help'),
+                                      ),
+                                    ],
+                                  )
+                                : c.backend.recovering
+                                ? AccountView(
+                                    c,
+                                    key: const ValueKey('recovery-entry'),
+                                  )
+                                : switch (c.stage) {
+                                    AppStage.checking => const Padding(
+                                      padding: EdgeInsets.all(70),
+                                      child: Center(
+                                        child: CircularProgressIndicator(
+                                          semanticsLabel: 'Checking access',
+                                        ),
+                                      ),
+                                    ),
+                                    AppStage.location => Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        const SizedBox(height: 36),
+                                        Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Container(
+                                            padding: const EdgeInsets.all(20),
+                                            decoration: BoxDecoration(
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .surfaceContainerHighest,
+                                              borderRadius:
+                                                  BorderRadius.circular(24),
+                                            ),
+                                            child: Icon(
+                                              Icons.near_me_outlined,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
+                                              size: 46,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 28),
+                                        Text(
+                                          'Good connections.\nCloser to you.',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .headlineLarge,
+                                        ),
+                                        const SizedBox(height: 14),
+                                        Text(
+                                          'Meet people within about 500 metres. You choose when to be seen; your exact location stays private.',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyLarge,
+                                        ),
+                                        const SizedBox(height: 32),
+                                        FilledButton(
+                                          onPressed: c.busy
+                                              ? null
+                                              : c.locationState.access ==
+                                                    LocationAccess.granted
+                                              ? c.location.locationSettings
+                                              : c.locationState.access ==
+                                                    LocationAccess.restricted
+                                              ? c.location.appSettings
+                                              : c.requestLocation,
+                                          child: Text(
+                                            c.locationState.access ==
+                                                    LocationAccess.granted
+                                                ? 'Open location settings'
+                                                : c.locationState.access ==
+                                                      LocationAccess.restricted
+                                                ? 'Open app settings'
+                                                : 'Allow location',
+                                          ),
+                                        ),
+                                        TextButton(
+                                          onPressed: c.recheck,
+                                          child: const Text('Check again'),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          'Foreground location is required for this private pilot. Permission never makes you visible.',
+                                          textAlign: TextAlign.center,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall,
+                                        ),
+                                      ],
+                                    ),
+                                    AppStage.signedOut => AccountView(
+                                      c,
+                                      key: const ValueKey('account-entry'),
+                                    ),
+                                    AppStage.onboarding => ProfileForm(
+                                      c,
+                                      key: ValueKey(
+                                        'onboarding:${c.backend.userId}',
+                                      ),
+                                    ),
+                                    AppStage.unavailable => EmptyState(
+                                      Icons.cloud_off_outlined,
+                                      'Let’s reconnect',
+                                      'Your account or connection is unavailable.',
+                                      action: 'Retry',
+                                      onAction: c.recheck,
+                                    ),
+                                    _ => const SizedBox.shrink(),
+                                  },
                           ),
                         ),
-                        AppStage.location => Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const Icon(Icons.location_on_outlined, size: 64),
-                            const Text(
-                              'Meet nearby. Stay in control.',
-                              style: TextStyle(fontSize: 28),
-                            ),
-                            const Text(
-                              'Nearby uses your location while the app is open to find people within about 500 metres. '
-                              'You choose when others can see your profile. We never show them your exact position.',
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              c.locationState.access != LocationAccess.granted
-                                  ? 'Foreground location permission is required for this private pilot.'
-                                  : 'Turn on phone location to continue.',
-                            ),
-                            FilledButton(
-                              onPressed: c.busy
-                                  ? null
-                                  : c.locationState.access ==
-                                        LocationAccess.granted
-                                  ? c.location.locationSettings
-                                  : c.locationState.access ==
-                                        LocationAccess.restricted
-                                  ? c.location.appSettings
-                                  : c.requestLocation,
-                              child: Text(
-                                c.locationState.access == LocationAccess.granted
-                                    ? 'Open location settings'
-                                    : c.locationState.access ==
-                                          LocationAccess.restricted
-                                    ? 'Open app settings'
-                                    : 'Allow location',
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: c.recheck,
-                              child: const Text('Check again'),
-                            ),
-                          ],
-                        ),
-                        AppStage.signedOut => AccountView(
-                          c,
-                          key: const ValueKey('account-entry'),
-                        ),
-                        AppStage.onboarding => ProfileForm(
-                          c,
-                          key: ValueKey('onboarding:${c.backend.userId}'),
-                        ),
-                        AppStage.unavailable => Column(
-                          children: [
-                            const Text('Account or service unavailable'),
-                            FilledButton(
-                              onPressed: c.recheck,
-                              child: const Text('Retry'),
-                            ),
-                          ],
-                        ),
-                        AppStage.ready => HomeShell(
-                          c,
-                          key: ValueKey('home:${c.backend.userId}'),
-                        ),
-                        AppStage.background => const SizedBox.shrink(),
-                      },
-                  ],
-                ),
+                      ),
+              ),
+            ],
+          ),
         ),
       );
     },

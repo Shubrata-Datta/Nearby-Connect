@@ -1,0 +1,10 @@
+{
+    "date":  "2027-01-02",
+    "tests":  1,
+    "result":  "pass",
+    "adapter":  "production SupabaseBackend and AppController",
+    "backend":  "verified hosted staging",
+    "location":  "synthetic adapter",
+    "sameAccountTokenRefreshPreservesScreens":  true,
+    "physicalDevice":  false
+}

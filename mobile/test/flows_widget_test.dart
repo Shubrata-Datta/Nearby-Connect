@@ -24,9 +24,7 @@ class SafeCapture implements CapturePort {
 
 Widget surface(Widget child) => MaterialApp(
   home: Scaffold(
-    body: SingleChildScrollView(
-      child: Padding(padding: const EdgeInsets.all(16), child: child),
-    ),
+    body: Padding(padding: const EdgeInsets.all(16), child: child),
   ),
 );
 void main() {
@@ -68,10 +66,12 @@ void main() {
     await tester.tap(find.text('Rafi'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Synthetic limited send');
-    await tester.tap(find.text('Send message'));
+    await tester.tap(find.byTooltip('Send message'));
     await tester.pumpAndSettle();
     expect(find.text('Please wait 42 seconds and retry.'), findsOneWidget);
     expect(find.text('Retry same message'), findsOneWidget);
+    await tester.tap(find.byTooltip('Conversation options'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Confirm block'));
@@ -82,8 +82,8 @@ void main() {
     b.profile = {'id': 'tuli', 'display_name': 'Tuli', 'onboarded': true};
     await c.recheck();
     await tester.pumpAndSettle();
-    expect(find.text('Hello, Tuli'), findsOneWidget);
-    expect(find.text('Private chat'), findsNothing);
+    expect(c.me?['display_name'], 'Tuli');
+    expect(find.byType(ChatView), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets(
@@ -114,8 +114,8 @@ void main() {
         find.byType(TextField),
         'হ্যালো @fictional https://example.invalid',
       );
-      await tester.tap(find.text('Send message'));
-      await tester.tap(find.text('Send message'));
+      await tester.tap(find.byTooltip('Send message'));
+      await tester.tap(find.byTooltip('Send message'));
       await tester.pump();
       expect(sent.length, 1);
       delayed.completeError(const ApiFailure('NETWORK'));
@@ -213,7 +213,7 @@ void main() {
               size: Size(320, 640),
               textScaler: TextScaler.linear(2),
             ),
-            child: Scaffold(body: SingleChildScrollView(child: HomeShell(c))),
+            child: HomeShell(c),
           ),
         ),
       );

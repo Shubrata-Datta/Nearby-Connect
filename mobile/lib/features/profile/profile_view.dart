@@ -84,6 +84,12 @@ class ProfileView extends StatelessWidget {
           onPressed: () => c.openPage('edit'),
           child: const Text('Edit profile'),
         ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: c.busy ? null : () => confirmLogout(context, c),
+          icon: const Icon(Icons.logout_rounded),
+          label: const Text('Log out'),
+        ),
         const SizedBox(height: 24),
         const Divider(),
         ListTile(
@@ -105,12 +111,6 @@ class ProfileView extends StatelessWidget {
           title: const Text('Settings'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => c.openPage('settings'),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: c.busy ? null : () => confirmLogout(context, c),
-          icon: const Icon(Icons.logout_rounded),
-          label: const Text('Log out'),
         ),
       ],
     );

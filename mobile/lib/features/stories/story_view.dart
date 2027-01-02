@@ -305,7 +305,7 @@ class _CreateStoryState extends State<CreateStory> {
               child: TextField(
                 controller: text,
                 readOnly: d.locked,
-                maxLines: 7,
+                maxLines: 4,
                 maxLength: 500,
                 style: const TextStyle(
                   fontSize: 23,
@@ -327,7 +327,10 @@ class _CreateStoryState extends State<CreateStory> {
               ),
             )
           else if (d.file != null) ...[
-            LocalPreview(d.file!, d.kind, key: ValueKey(d.file!.path)),
+            SizedBox(
+              height: (MediaQuery.sizeOf(context).height * .28).clamp(180, 300),
+              child: LocalPreview(d.file!, d.kind, key: ValueKey(d.file!.path)),
+            ),
             TextButton.icon(
               onPressed: d.locked ? null : () => c.drafts.pick('story', d.kind),
               icon: const Icon(Icons.photo_library_outlined),

@@ -197,7 +197,25 @@ void main() {
     await shot('05-create');
     c.storyPlaylist = ['s1'];
     c.openPage('story', 's1');
-    await t.pump(const Duration(milliseconds: 600));
+    final storyBody = find.text(
+      'Slow afternoons.\nGood coffee.\nA little connection.',
+    );
+    for (
+      var attempt = 0;
+      attempt < 200 && storyBody.evaluate().isEmpty;
+      attempt++
+    ) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(
+      storyBody,
+      findsOneWidget,
+      reason: 'Capture authorized content, not the access gate.',
+    );
+    await t.tap(find.byTooltip('Pause Story'));
+    for (var frame = 0; frame < 3; frame++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
     await binding.takeScreenshot('P9/06-story-viewer');
     c.back();
     c.selectTab(3);

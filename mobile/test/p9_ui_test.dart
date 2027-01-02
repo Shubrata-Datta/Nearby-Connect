@@ -12,6 +12,39 @@ import 'support/fakes.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets('P9 Share and Profile logout stay visible at 480 x 800', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(480, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final b = TestBackend()
+      ..profile = {
+        'id': 'mina',
+        'display_name': 'Mina Rahman',
+        'bio': 'Little moments, meaningful connections.',
+        'interests': ['Photography', 'Coffee', 'Books'],
+        'onboarded': true,
+      };
+    final c = AppController(b, TestLocation());
+    await t.pumpWidget(NearbyApp(c));
+    await t.pumpAndSettle();
+    c.selectTab(2);
+    await t.pumpAndSettle();
+    expect(
+      t.getRect(find.widgetWithText(FilledButton, 'Share Story')).bottom,
+      lessThanOrEqualTo(t.getRect(find.byType(NavigationBar)).top),
+    );
+    c.selectTab(4);
+    await t.pumpAndSettle();
+    expect(
+      t.getRect(find.widgetWithText(OutlinedButton, 'Log out')).bottom,
+      lessThanOrEqualTo(t.getRect(find.byType(NavigationBar)).top),
+    );
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox.shrink());
+  });
   test(
     'P9 appearance defaults light and persists dark/system preferences',
     () async {

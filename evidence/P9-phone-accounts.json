@@ -1,0 +1,31 @@
+{
+  "date": "2027-01-03",
+  "project": "Nearby-Connect-Staging",
+  "project_ref": "egipltbwzuxlfkbajwlj",
+  "replacedSlot": 1,
+  "createdAccounts": 1,
+  "preservedSlot": 2,
+  "existingWorkingCredentialsUnchanged": true,
+  "ignoredLocalFileUpdatedAtomically": true,
+  "originalLocalFileBackedUp": true,
+  "accounts": [
+    {
+      "slot": 1,
+      "authenticated": true,
+      "verified": true,
+      "bootstrapAccessible": true,
+      "onboarded": false
+    },
+    {
+      "slot": 2,
+      "authenticated": true,
+      "verified": true,
+      "bootstrapAccessible": true,
+      "onboarded": true
+    }
+  ],
+  "verificationSessionsLocallySignedOut": true,
+  "credentialsInEvidence": false,
+  "physicalTwoPhoneTesting": "Accounts ready; complete replacement profile/guidelines on first login; physical test itself not performed",
+  "productionRenderApkUiChanged": false
+}

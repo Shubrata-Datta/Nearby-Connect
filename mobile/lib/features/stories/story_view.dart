@@ -406,7 +406,10 @@ class _CreateStoryState extends State<CreateStory> {
               value: d.progress == null || d.progress == 1 ? null : d.progress,
             ),
             const SizedBox(height: 8),
-            Text('${d.phase}…', textAlign: TextAlign.center),
+            Semantics(
+              liveRegion: true,
+              child: Text('${d.phase}…', textAlign: TextAlign.center),
+            ),
           ],
           const SizedBox(height: 22),
           FilledButton.icon(

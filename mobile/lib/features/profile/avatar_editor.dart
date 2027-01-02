@@ -55,7 +55,7 @@ class _AvatarEditorState extends State<AvatarEditor> {
             ),
           if (d.working) ...[
             LinearProgressIndicator(value: d.progress == 1 ? null : d.progress),
-            Text('${d.phase}…'),
+            Semantics(liveRegion: true, child: Text('${d.phase}…')),
           ],
           if (d.file != null) ...[
             FilledButton(

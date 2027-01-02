@@ -18,6 +18,7 @@
     "test:staging:api": "node --env-file=.local/staging.env scripts/test-staging-api.mjs",
     "test:staging:auth": "node --env-file=.local/staging.env scripts/test-staging-auth.mjs",
     "test:staging:flutter": "node --env-file=.local/staging.env scripts/test-staging-flutter.mjs",
+    "test:staging:flutter:media": "node --env-file=.local/staging.env scripts/test-staging-flutter-media.mjs",
     "test:staging:spatial": "node --env-file=.local/staging.env scripts/test-staging-spatial.mjs",
     "test:staging:media:hybrid": "node --env-file=.local/staging.env scripts/test-staging-media.mjs",
     "test:staging:media:hosted": "node --env-file=.local/staging.env scripts/test-staging-media.mjs --hosted-processor"

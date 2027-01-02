@@ -87,12 +87,18 @@ class MediaDraft {
 /// Account-owned memory survives widget disposal. Only an expiring picker intent
 /// (no text, bytes or file path) is persisted for Android lost-data recovery.
 class Drafts extends ChangeNotifier {
-  Drafts(this.backend, {GalleryPort? gallery, PickerStore? store})
-    : gallery = gallery ?? DeviceGallery(),
-      store = store ?? MemoryPickerStore();
+  Drafts(
+    this.backend, {
+    GalleryPort? gallery,
+    PickerStore? store,
+    Future<void> Function(Duration)? retryDelay,
+  }) : gallery = gallery ?? DeviceGallery(),
+       store = store ?? MemoryPickerStore(),
+       retryDelay = retryDelay ?? Future<void>.delayed;
   final Backend backend;
   final GalleryPort gallery;
   final PickerStore store;
+  final Future<void> Function(Duration) retryDelay;
   bool Function() allowed = () => true;
   MediaDraft story = MediaDraft(), avatar = MediaDraft()..kind = 'photo';
   String? owner, session;
@@ -263,25 +269,45 @@ class Drafts extends ChangeNotifier {
             bytes = await file.readAsBytes();
         check();
         if (!target.ready) {
-          final asset = await backend.call('begin_media', {
-            'client_id': target.mediaId,
-            'kind': target.kind,
-            'mime': mime,
-            'bytes': bytes.length,
-            if (profile) 'purpose': 'avatar',
-          });
-          check();
-          target.assetId = asset['id'] as String;
-          if (asset['state'] != 'ready') {
-            await backend.uploadMedia(target.assetId!, bytes, mime, (v) {
-              if (!current(epoch, user)) return;
-              target.progress = v;
-              target.phase = v >= 1 ? 'Processing' : 'Uploading';
-              changed();
+          for (var attempt = 1; attempt <= 3; attempt++) {
+            check();
+            // A timed-out response may have completed. Reuse the same ID and ask
+            // the server before resending; never create another asset or Story.
+            final asset = await backend.call('begin_media', {
+              'client_id': target.mediaId,
+              'kind': target.kind,
+              'mime': mime,
+              'bytes': bytes.length,
+              if (profile) 'purpose': 'avatar',
             });
             check();
+            target.assetId = asset['id'] as String;
+            if (asset['state'] != 'ready') {
+              try {
+                await backend.uploadMedia(target.assetId!, bytes, mime, (v) {
+                  if (!current(epoch, user)) return;
+                  target.progress = v;
+                  target.phase = v >= 1
+                      ? 'Processing securely. The first upload may take longer'
+                      : 'Uploading (attempt $attempt of 3)';
+                  changed();
+                });
+              } on ApiFailure catch (e) {
+                if (e.code != 'MEDIA_RETRYABLE' || attempt == 3) rethrow;
+                check();
+                target.progress = null;
+                target.phase =
+                    'Media service may be waking up. Retrying (${attempt + 1} of 3)';
+                changed();
+                await retryDelay(Duration(seconds: attempt * 5));
+                check();
+                continue;
+              }
+              check();
+            }
+            target.ready = true;
+            break;
           }
-          target.ready = true;
         }
       } else if (profile || target.text.trim().isEmpty) {
         throw const ApiFailure('INVALID_INPUT');

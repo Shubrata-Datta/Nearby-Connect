@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:http/http.dart' as http;
+
+import 'media_upload.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -29,6 +30,7 @@ class ApiFailure implements Exception {
     'COOLDOWN' => 'You can send another request after 24 hours.',
     'UNAVAILABLE' => 'This item is no longer available.',
     'MEDIA_NOT_READY' => 'Media is still processing. Please retry shortly.',
+    'MEDIA_RETRYABLE' => 'The media service is taking longer than expected. Your draft is kept. Please retry shortly.',
     'FILE_TOO_LARGE' => 'Choose a photo up to 8 MB or a video up to 25 MB.',
     'UNSUPPORTED_MEDIA' =>
       'Choose a JPG, PNG or WebP photo, or an MP4 or MOV video.',
@@ -104,34 +106,7 @@ class SupabaseBackend implements Backend {
     String mime,
     void Function(double) progress,
   ) async {
-    final source = await mediaLocation(id);
-    final request = http.StreamedRequest('PUT', source.uri)
-      ..headers.addAll({...source.headers, 'Content-Type': mime})
-      ..contentLength = bytes.length;
-    final client = http.Client();
-    try {
-      final response = client.send(request);
-      for (var offset = 0; offset < bytes.length; offset += 65536) {
-        final end = (offset + 65536).clamp(0, bytes.length);
-        request.sink.add(bytes.sublist(offset, end));
-        progress(end / bytes.length);
-        await Future<void>.delayed(Duration.zero);
-      }
-      await request.sink.close();
-      final result = await response.timeout(const Duration(seconds: 90));
-      await result.stream.drain<void>();
-      if (result.statusCode != 200) {
-        throw ApiFailure(
-          result.statusCode == 422
-              ? 'INVALID_INPUT'
-              : result.statusCode == 429
-              ? 'RATE_LIMITED'
-              : 'MEDIA_UNAVAILABLE',
-        );
-      }
-    } finally {
-      client.close();
-    }
+    await putMedia(await mediaLocation(id), bytes, mime, progress);
   }
 
   bool _recovering = false;

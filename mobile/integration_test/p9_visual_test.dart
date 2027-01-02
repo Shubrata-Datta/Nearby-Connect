@@ -158,6 +158,11 @@ void main() {
     await binding.convertFlutterSurfaceToImage();
     Future<void> shot(String name) async {
       await t.pumpAndSettle();
+      // Paint out the integration binding's transient test-pointer overlay and
+      // let the Android raster surface finish before reading its pixels.
+      for (var frame = 0; frame < 3; frame++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
       // A prior viewer restores FLAG_SECURE on exit. Relax it again solely for
       // this test's synthetic screen, never in the production entry point.
       await channel.invokeMethod<bool>('enter', {'id': 'p9-visual-fixture'});
@@ -187,7 +192,8 @@ void main() {
       find.widgetWithText(TextField, 'Your Story'),
       'A small moment.\nA new perspective.',
     );
-    t.testTextInput.hide();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
     await shot('05-create');
     c.storyPlaylist = ['s1'];
     c.openPage('story', 's1');

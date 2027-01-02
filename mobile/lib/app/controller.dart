@@ -92,6 +92,11 @@ class AppController extends ChangeNotifier {
   String? notice;
   bool busy = false;
   bool foreground = true;
+  // A visible Android window can briefly lose focus to system/IME UI without
+  // being hidden. Suspend access immediately, but keep its form elements alive
+  // until focus returns and the normal permission/account checks finish.
+  bool retainPresentation = false;
+  int presentationEpoch = 0;
   bool _disposed = false;
   int generation = 0;
   int revision = 0;
@@ -153,6 +158,12 @@ class AppController extends ChangeNotifier {
 
   Future<void> recheck() async {
     final epoch = ++generation;
+    retainPresentation =
+        retainPresentation ||
+        (foreground &&
+            (stage == AppStage.signedOut ||
+                stage == AppStage.onboarding ||
+                stage == AppStage.ready));
     final user = backend.userId;
     if (_account != user) clearAccountUi();
     drafts.identify(user, backend.sessionIdentity);
@@ -222,6 +233,11 @@ class AppController extends ChangeNotifier {
       stage = AppStage.unavailable;
       notice = e is ApiFailure ? e.message : 'Unable to connect. Please retry.';
       changed();
+    } finally {
+      if (epoch == generation && foreground) {
+        retainPresentation = false;
+        changed();
+      }
     }
   }
 
@@ -284,8 +300,19 @@ class AppController extends ChangeNotifier {
     await location.request();
     await recheck();
   });
-  Future<void> setForeground(bool value) async {
-    if (foreground == value) return;
+  Future<void> setForeground(bool value, {bool transient = false}) async {
+    if (foreground == value) {
+      if (!value && retainPresentation && !transient) {
+        retainPresentation = false;
+        presentationEpoch++;
+        changed();
+      }
+      return;
+    }
+    if (!value) {
+      retainPresentation = transient;
+      if (!transient) presentationEpoch++;
+    }
     foreground = value;
     if (!value) {
       _ticker?.cancel();
@@ -302,7 +329,12 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> run(Future<void> Function() action) async {
-    if (busy) return;
+    if (busy ||
+        !foreground ||
+        stage == AppStage.background ||
+        stage == AppStage.checking) {
+      return;
+    }
     busy = true;
     notice = null;
     changed();

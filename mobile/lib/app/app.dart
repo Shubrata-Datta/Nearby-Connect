@@ -31,9 +31,12 @@ class _NearbyAppState extends State<NearbyApp> with WidgetsBindingObserver {
   }
 
   void gateRoutes() {
-    if (widget.controller.stage != AppStage.ready) {
+    if (widget.controller.stage != AppStage.ready &&
+        !widget.controller.retainPresentation) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && widget.controller.stage != AppStage.ready) {
+        if (mounted &&
+            widget.controller.stage != AppStage.ready &&
+            !widget.controller.retainPresentation) {
           navigator.currentState?.popUntil((r) => r.isFirst);
         }
       });
@@ -52,7 +55,10 @@ class _NearbyAppState extends State<NearbyApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     unawaited(
-      widget.controller.setForeground(state == AppLifecycleState.resumed),
+      widget.controller.setForeground(
+        state == AppLifecycleState.resumed,
+        transient: state == AppLifecycleState.inactive,
+      ),
     );
   }
 
@@ -76,11 +82,18 @@ class _NearbyAppState extends State<NearbyApp> with WidgetsBindingObserver {
           final c = widget.controller;
           final cover =
               !c.foreground ||
+              (c.retainPresentation && c.stage == AppStage.checking) ||
               (c.stage != AppStage.ready &&
                   (navigator.currentState?.canPop() ?? false));
           return Stack(
             children: [
-              child!,
+              ExcludeSemantics(
+                excluding: cover,
+                child: IgnorePointer(
+                  ignoring: cover,
+                  child: TickerMode(enabled: !cover, child: child!),
+                ),
+              ),
               if (cover)
                 Positioned.fill(
                   child: ColoredBox(
@@ -108,19 +121,46 @@ class GateView extends StatefulWidget {
 
 class _GateViewState extends State<GateView> {
   bool help = false;
+  Widget? retainedView;
+  String? retainedUser, retainedSession;
+  bool retainedRecovery = false;
+  Widget remember(Widget view) {
+    retainedView = view;
+    retainedUser = widget.c.backend.userId;
+    retainedSession = widget.c.backend.sessionIdentity;
+    retainedRecovery = widget.c.backend.recovering;
+    return view;
+  }
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: widget.c,
     builder: (context, _) {
       final c = widget.c;
+      if (c.retainPresentation &&
+          (c.stage == AppStage.background || c.stage == AppStage.checking) &&
+          retainedUser == c.backend.userId &&
+          retainedSession == c.backend.sessionIdentity &&
+          retainedRecovery == c.backend.recovering &&
+          retainedView != null) {
+        // The app-level opaque curtain hides this mounted view and excludes its
+        // semantics/input. Retaining the element avoids disposing its editable
+        // text connection during a transient focus change. Hidden/paused,
+        // account changes and failed entry checks discard it normally.
+        return retainedView!;
+      }
+      retainedView = null;
       if (c.stage == AppStage.ready && !help && !c.backend.recovering) {
-        return HomeShell(
-          c,
-          appearance: widget.appearance,
-          key: ValueKey('home:${c.backend.userId}'),
+        return remember(
+          HomeShell(
+            c,
+            appearance: widget.appearance,
+            key: ValueKey('home:${c.backend.userId}:${c.presentationEpoch}'),
+          ),
         );
       }
-      return Scaffold(
+      final view = Scaffold(
+        key: ValueKey('entry:${c.presentationEpoch}'),
         appBar: AppBar(
           title: const Brand(),
           actions: [
@@ -290,6 +330,11 @@ class _GateViewState extends State<GateView> {
           ),
         ),
       );
+      return c.stage == AppStage.signedOut ||
+              c.stage == AppStage.onboarding ||
+              c.stage == AppStage.ready
+          ? remember(view)
+          : view;
     },
   );
 }

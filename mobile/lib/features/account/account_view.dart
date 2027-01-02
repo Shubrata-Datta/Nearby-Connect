@@ -14,6 +14,9 @@ class _AccountViewState extends State<AccountView> {
   final email = TextEditingController(),
       password = TextEditingController(),
       code = TextEditingController();
+  final emailFocus = FocusNode(),
+      passwordFocus = FocusNode(),
+      codeFocus = FocusNode();
   String mode = 'login';
   bool show = false;
   @override
@@ -21,6 +24,9 @@ class _AccountViewState extends State<AccountView> {
     email.dispose();
     password.dispose();
     code.dispose();
+    emailFocus.dispose();
+    passwordFocus.dispose();
+    codeFocus.dispose();
     super.dispose();
   }
 
@@ -116,9 +122,19 @@ class _AccountViewState extends State<AccountView> {
           if (!reset)
             TextField(
               controller: email,
+              focusNode: emailFocus,
               autofillHints: const [AutofillHints.email],
               keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
+              textInputAction: mode == 'recover'
+                  ? TextInputAction.done
+                  : TextInputAction.next,
+              onSubmitted: (_) {
+                if (mode == 'recover') {
+                  if (!c.busy) submit();
+                } else {
+                  (verify ? codeFocus : passwordFocus).requestFocus();
+                }
+              },
               autocorrect: false,
               decoration: const InputDecoration(
                 labelText: 'Email',
@@ -129,6 +145,7 @@ class _AccountViewState extends State<AccountView> {
             const SizedBox(height: 14),
             TextField(
               controller: password,
+              focusNode: passwordFocus,
               obscureText: !show,
               autofillHints: [
                 mode == 'register' || reset
@@ -145,7 +162,10 @@ class _AccountViewState extends State<AccountView> {
                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                 suffixIcon: IconButton(
                   tooltip: show ? 'Hide password' : 'Show password',
-                  onPressed: () => setState(() => show = !show),
+                  onPressed: () {
+                    setState(() => show = !show);
+                    passwordFocus.requestFocus();
+                  },
                   icon: Icon(
                     show
                         ? Icons.visibility_off_outlined
@@ -159,9 +179,12 @@ class _AccountViewState extends State<AccountView> {
             const SizedBox(height: 14),
             TextField(
               controller: code,
+              focusNode: codeFocus,
               keyboardType: TextInputType.number,
               autofillHints: const [AutofillHints.oneTimeCode],
               maxLength: 8,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => c.busy ? null : submit(),
               decoration: InputDecoration(
                 labelText: mode == 'verifyRecovery'
                     ? 'Recovery email code'
